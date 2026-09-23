@@ -81,7 +81,8 @@ type vkSpec struct {
 }
 
 // createdVK is the two things a key is: the id the exported spans carry
-// (virtual_key_id) and the raw value a client presents (x-bf-vk).
+// (bifrost.virtual_key.id — see gatewaySpans) and the raw value a client
+// presents (x-bf-vk).
 type createdVK struct{ ID, Value string }
 
 func createVK(t *testing.T, spec vkSpec) createdVK {
@@ -273,10 +274,19 @@ func chCount(t *testing.T, where string) int {
 // gatewaySpans reads every span carrying this virtual key id. The attribute
 // names below are the Bifrost genai_extension contract as documented; a
 // rename upstream fails here, which is the point of a qualification.
+//
+// RECORD (Task 6 boot run against Bifrost v2.2.1): the live span carries the
+// key id under `bifrost.virtual_key.id`, NOT `virtual_key_id` as
+// design/2026-09-22-ai-gateway.md §"Collection: a trusted attribution path"
+// step 1 assumes for the future aiattribution processor. Every test in this
+// suite showed 0 spans against the documented name; querying the actual
+// attribute below is what makes the qualification observe anything at all.
+// This is a real finding for plan 3's adapter, not a test-only workaround —
+// see the Task 6-8 report's Deviations section.
 func gatewaySpans(t *testing.T, vkID string) []gwSpan {
 	t.Helper()
 	raw := chQuery(t, fmt.Sprintf(
-		`SELECT SpanName, StatusCode, StatusMessage, SpanAttributes FROM otel.otel_traces WHERE SpanAttributes['virtual_key_id'] = '%s' ORDER BY Timestamp FORMAT JSONEachRow`, vkID))
+		`SELECT SpanName, StatusCode, StatusMessage, SpanAttributes FROM otel.otel_traces WHERE SpanAttributes['bifrost.virtual_key.id'] = '%s' ORDER BY Timestamp FORMAT JSONEachRow`, vkID))
 	var out []gwSpan
 	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
 		if line == "" {
