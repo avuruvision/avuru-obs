@@ -9,6 +9,7 @@
 package e2e
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -433,5 +434,87 @@ func TestAIGatewayQual_BudgetBlocksAndPersists(t *testing.T) {
 	// And the key itself survived the restart (it is still known, just over budget).
 	if r.Status == 401 {
 		t.Errorf("after restart the key is unknown: the config store did not persist virtual keys")
+	}
+}
+
+// A provider that reports no usage must produce a span WITHOUT usage
+// attributes — never zeros. Plan 4 classifies that span as "usage unknown".
+func TestAIGatewayQual_MissingUsageIsAbsentNotZero(t *testing.T) {
+	requireAIGatewayE2E(t)
+	vk := createVK(t, vkSpec{Name: "qual-nousage"})
+	if r := chat(t, vk.Value, modelChat, "no usage [[nousage]]", false); r.Status != 200 {
+		t.Fatalf("chat: %d %s", r.Status, r.Body)
+	}
+	spans := waitSpans(t, vk.ID, 1)
+	s := spans[0]
+	t.Logf("RECORD missing-usage span status=%q attrs=%v", s.Status, s.Attrs)
+	if s.HasUsage && s.OutputTokens == 0 {
+		t.Errorf("usage reported as ZERO for a call that reported none — plan 4 would count it as free")
+	}
+}
+
+// One client call, one provider failure, one retry: the mock counts two
+// requests; usage must be counted for the ONE that succeeded — never twice.
+func TestAIGatewayQual_RetryDoesNotDoubleCount(t *testing.T) {
+	requireAIGatewayE2E(t)
+	vk := createVK(t, vkSpec{Name: "qual-retry"})
+	before := mockRequests(t)
+	r := chat(t, vk.Value, modelChat, "retry me [[failonce]]", false)
+	attempts := mockRequests(t) - before
+	t.Logf("RECORD failonce → client %d, provider attempts %d", r.Status, attempts)
+
+	spans := waitSpans(t, vk.ID, 1)
+	time.Sleep(3 * time.Second) // let a second span land if one is coming
+	spans = gatewaySpans(t, vk.ID)
+	total := 0
+	for _, s := range spans {
+		total += s.OutputTokens
+	}
+	t.Logf("RECORD retry produced %d spans, summed output tokens %d", len(spans), total)
+	switch r.Status {
+	case 200:
+		if attempts != 2 {
+			t.Errorf("client saw success but provider attempts = %d, want 2 (max_retries: 1)", attempts)
+		}
+		if total != 7 {
+			t.Errorf("summed output tokens across attempts = %d, want exactly 7 (one success)", total)
+		}
+	default:
+		// The gateway did not retry: acceptable, but then no usage may be counted.
+		if total != 0 {
+			t.Errorf("failed call yet %d output tokens recorded", total)
+		}
+	}
+}
+
+// A stream the client abandons: exactly one span, and whatever usage it carries
+// is recorded so plan 4 can decide how to classify it.
+func TestAIGatewayQual_CancelledStreamProducesOneSpan(t *testing.T) {
+	requireAIGatewayE2E(t)
+	vk := createVK(t, vkSpec{Name: "qual-cancel"})
+	body := fmt.Sprintf(`{"model":%q,"stream":true,"stream_options":{"include_usage":true},"messages":[{"role":"user","content":"slow one [[slow]]"}]}`, modelChat)
+	ctx, cancel := context.WithCancel(context.Background())
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, aigwURL+"/v1/chat/completions", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-bf-vk", vk.Value)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("stream: %v", err)
+	}
+	buf := make([]byte, 256)
+	if _, err := resp.Body.Read(buf); err != nil {
+		t.Fatalf("first chunk: %v", err)
+	}
+	cancel()
+	resp.Body.Close()
+
+	spans := waitSpans(t, vk.ID, 1)
+	time.Sleep(5 * time.Second)
+	spans = gatewaySpans(t, vk.ID)
+	if len(spans) != 1 {
+		t.Errorf("cancelled stream produced %d spans, want 1", len(spans))
+	}
+	for _, s := range spans {
+		t.Logf("RECORD cancelled-stream span status=%q msg=%q hasUsage=%v output=%d", s.Status, s.StatusMessage, s.HasUsage, s.OutputTokens)
 	}
 }
