@@ -1693,6 +1693,11 @@ type Store interface {
 	SaveAIWorkload(ctx context.Context, w AIWorkload) error
 	SaveAIGatewayKey(ctx context.Context, k AIGatewayKey) error
 	ResolveAIGatewayKeys(ctx context.Context, upstreamIDs []string) (map[string]AIGatewayKeyOwner, error)
+	ListAIWorkloads(ctx context.Context, tenants []string) ([]AIWorkload, error)
+	GetAIWorkload(ctx context.Context, project, id string) (AIWorkload, error)
+	DeleteAIWorkload(ctx context.Context, project, id string) error
+	ListAIGatewayKeys(ctx context.Context, project, workloadID string) ([]AIGatewayKey, error)
+	GetAIGatewayKey(ctx context.Context, project, id string) (AIGatewayKey, error)
 	// Alerting (module alerting).
 	LoadAlertStates(ctx context.Context, tenant string) ([]AlertState, error)
 	SaveAlertStates(ctx context.Context, states []AlertState) error

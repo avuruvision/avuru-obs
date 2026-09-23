@@ -4,6 +4,7 @@ package clickhouse
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -61,5 +62,80 @@ func TestAIGatewayKeysResolveIncludingRevoked(t *testing.T) {
 	// Empty input → empty map, no query error.
 	if got, err := s.ResolveAIGatewayKeys(ctx, nil); err != nil || len(got) != 0 {
 		t.Fatalf("empty input: %v %v", got, err)
+	}
+}
+
+func TestAIWorkloadsAndKeysCRUD(t *testing.T) {
+	s := startClickHouse(t)
+	ctx := context.Background()
+	now := time.Now()
+	for _, w := range []storage.AIWorkload{
+		{ID: "w1", Project: "payments", Name: "checkout", Kind: "application", CreatedAt: now, UpdatedAt: now},
+		{ID: "w2", Project: "payments", Name: "agent", Kind: "agent", CreatedAt: now, UpdatedAt: now},
+		{ID: "w3", Project: "staging", Name: "runner", Kind: "runner", CreatedAt: now, UpdatedAt: now},
+	} {
+		if err := s.SaveAIWorkload(ctx, w); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list, err := s.ListAIWorkloads(ctx, []string{"payments"})
+	if err != nil || len(list) != 2 || list[0].Name != "agent" || list[1].Name != "checkout" {
+		t.Fatalf("payments workloads = %+v (err %v)", list, err)
+	}
+	list, _ = s.ListAIWorkloads(ctx, []string{"payments", "staging"})
+	if len(list) != 3 {
+		t.Fatalf("aggregate read = %d, want 3", len(list))
+	}
+	if _, err := s.GetAIWorkload(ctx, "staging", "w1"); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("cross-project get must be ErrNotFound, got %v", err)
+	}
+	w, err := s.GetAIWorkload(ctx, "payments", "w1")
+	if err != nil || w.Name != "checkout" {
+		t.Fatal(err)
+	}
+
+	// Rename = newer row.
+	w.Name = "checkout-v2"
+	w.UpdatedAt = now.Add(time.Second)
+	if err := s.SaveAIWorkload(ctx, w); err != nil {
+		t.Fatal(err)
+	}
+	if w, _ := s.GetAIWorkload(ctx, "payments", "w1"); w.Name != "checkout-v2" {
+		t.Fatalf("rename lost: %+v", w)
+	}
+
+	// Keys under w1, in three states.
+	for _, k := range []storage.AIGatewayKey{
+		{ID: "k1", Project: "payments", WorkloadID: "w1", Name: "old", UpstreamName: "avuru:payments:w1:k1", UpstreamID: "vk-1", State: storage.AIGatewayKeyRevoked, CreatedAt: now, UpdatedAt: now},
+		{ID: "k2", Project: "payments", WorkloadID: "w1", Name: "live", UpstreamName: "avuru:payments:w1:k2", UpstreamID: "vk-2", State: storage.AIGatewayKeyActive, CreatedAt: now.Add(time.Second), UpdatedAt: now.Add(time.Second)},
+		{ID: "k3", Project: "payments", WorkloadID: "w1", Name: "half", UpstreamName: "avuru:payments:w1:k3", State: storage.AIGatewayKeyPending, CreatedAt: now.Add(2 * time.Second), UpdatedAt: now.Add(2 * time.Second)},
+		{ID: "k4", Project: "payments", WorkloadID: "w2", Name: "other", UpstreamName: "avuru:payments:w2:k4", UpstreamID: "vk-4", State: storage.AIGatewayKeyActive, CreatedAt: now, UpdatedAt: now},
+	} {
+		if err := s.SaveAIGatewayKey(ctx, k); err != nil {
+			t.Fatal(err)
+		}
+	}
+	keys, err := s.ListAIGatewayKeys(ctx, "payments", "w1")
+	if err != nil || len(keys) != 3 || keys[0].ID != "k3" || keys[2].ID != "k1" {
+		t.Fatalf("keys = %+v (err %v), want k3,k2,k1 newest first", keys, err)
+	}
+	if k, err := s.GetAIGatewayKey(ctx, "payments", "k2"); err != nil || k.UpstreamID != "vk-2" {
+		t.Fatalf("get k2: %+v %v", k, err)
+	}
+	if _, err := s.GetAIGatewayKey(ctx, "staging", "k2"); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("cross-project key get must be ErrNotFound, got %v", err)
+	}
+
+	if err := s.DeleteAIWorkload(ctx, "payments", "w2"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.GetAIWorkload(ctx, "payments", "w2"); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("deleted workload still readable: %v", err)
+	}
+	if err := s.DeleteAIWorkload(ctx, "payments", "w2"); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("second delete: %v, want ErrNotFound", err)
+	}
+	if list, _ := s.ListAIWorkloads(ctx, []string{"payments"}); len(list) != 1 {
+		t.Fatalf("after delete: %d workloads, want 1", len(list))
 	}
 }

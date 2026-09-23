@@ -2,6 +2,8 @@ package clickhouse
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/avuru/avuru-obs/hub/internal/storage"
@@ -58,4 +60,111 @@ WHERE UpstreamId IN (?) AND UpstreamId != ''`, upstreamIDs)
 		out[up] = o
 	}
 	return out, rows.Err()
+}
+
+const aiWorkloadCols = `Id, Project, Name, Kind, Owner, Environment, CreatedBy, CreatedAt, UpdatedAt`
+
+func scanAIWorkload(rows interface{ Scan(...any) error }) (storage.AIWorkload, error) {
+	var w storage.AIWorkload
+	err := rows.Scan(&w.ID, &w.Project, &w.Name, &w.Kind, &w.Owner, &w.Environment, &w.CreatedBy, &w.CreatedAt, &w.UpdatedAt)
+	return w, err
+}
+
+// ListAIWorkloads returns live workloads for the tenant set, ordered for a
+// stable screen. FINAL collapses each (Project, Id) to its newest row; the
+// tables are bounded by what admins registered, so FINAL is cheap.
+func (s *Store) ListAIWorkloads(ctx context.Context, tenants []string) ([]storage.AIWorkload, error) {
+	if err := requireTenants(tenants); err != nil {
+		return nil, err
+	}
+	rows, err := s.conn.Query(ctx, `
+SELECT `+aiWorkloadCols+` FROM ai_workload FINAL
+WHERE Project IN (?) AND Deleted = 0
+ORDER BY Project, Name, Id`, tenants)
+	if err != nil {
+		return nil, fmt.Errorf("list ai workloads: %w", err)
+	}
+	defer rows.Close()
+	var out []storage.AIWorkload
+	for rows.Next() {
+		w, err := scanAIWorkload(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan ai workload: %w", err)
+		}
+		out = append(out, w)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) GetAIWorkload(ctx context.Context, project, id string) (storage.AIWorkload, error) {
+	w, err := scanAIWorkload(s.conn.QueryRow(ctx, `
+SELECT `+aiWorkloadCols+` FROM ai_workload FINAL
+WHERE Project = ? AND Id = ? AND Deleted = 0`, project, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return storage.AIWorkload{}, storage.ErrNotFound
+	}
+	if err != nil {
+		return storage.AIWorkload{}, fmt.Errorf("get ai workload: %w", err)
+	}
+	return w, nil
+}
+
+// DeleteAIWorkload tombstones (Deleted=1, newer UpdatedAt). Project-scoped so
+// one project's admin URL cannot delete another's workload by id.
+func (s *Store) DeleteAIWorkload(ctx context.Context, project, id string) error {
+	w, err := s.GetAIWorkload(ctx, project, id)
+	if err != nil {
+		return err
+	}
+	err = s.conn.Exec(ctx, `
+INSERT INTO ai_workload (Id, Project, Name, Kind, Owner, Environment, CreatedBy, Deleted, CreatedAt, UpdatedAt)
+VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, now64(3))`,
+		w.ID, w.Project, w.Name, w.Kind, w.Owner, w.Environment, w.CreatedBy, w.CreatedAt)
+	if err != nil {
+		return fmt.Errorf("delete ai workload: %w", err)
+	}
+	return nil
+}
+
+const aiKeyCols = `Id, Project, WorkloadId, Name, UpstreamName, UpstreamId, Prefix, State, ExpiresAt, CreatedBy, CreatedAt, UpdatedAt`
+
+func scanAIKey(rows interface{ Scan(...any) error }) (storage.AIGatewayKey, error) {
+	var k storage.AIGatewayKey
+	err := rows.Scan(&k.ID, &k.Project, &k.WorkloadID, &k.Name, &k.UpstreamName, &k.UpstreamID, &k.Prefix, &k.State, &k.ExpiresAt, &k.CreatedBy, &k.CreatedAt, &k.UpdatedAt)
+	return k, err
+}
+
+// ListAIGatewayKeys returns every key of a workload in every state, newest
+// first. The API layer hides pending rows from viewers; the reconcile needs them.
+func (s *Store) ListAIGatewayKeys(ctx context.Context, project, workloadID string) ([]storage.AIGatewayKey, error) {
+	rows, err := s.conn.Query(ctx, `
+SELECT `+aiKeyCols+` FROM ai_gateway_key FINAL
+WHERE Project = ? AND WorkloadId = ?
+ORDER BY CreatedAt DESC, Id`, project, workloadID)
+	if err != nil {
+		return nil, fmt.Errorf("list ai gateway keys: %w", err)
+	}
+	defer rows.Close()
+	var out []storage.AIGatewayKey
+	for rows.Next() {
+		k, err := scanAIKey(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan ai gateway key: %w", err)
+		}
+		out = append(out, k)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) GetAIGatewayKey(ctx context.Context, project, id string) (storage.AIGatewayKey, error) {
+	k, err := scanAIKey(s.conn.QueryRow(ctx, `
+SELECT `+aiKeyCols+` FROM ai_gateway_key FINAL
+WHERE Project = ? AND Id = ?`, project, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return storage.AIGatewayKey{}, storage.ErrNotFound
+	}
+	if err != nil {
+		return storage.AIGatewayKey{}, fmt.Errorf("get ai gateway key: %w", err)
+	}
+	return k, nil
 }
