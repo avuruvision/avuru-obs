@@ -25,6 +25,22 @@ When a release is cut, that block is renamed to the version with its date.
   Following is per panel, so one service can be live while the others hold
   still; it is not offered over an absolute window, which has nothing to tail.
 
+- **AI gateway — deployment and collection (part 1 of 3).** An optional
+  Bifrost instance (`aiGateway.enabled`, off by default, pinned by digest) now
+  ships with the chart as one replica with its own persistent embedded store —
+  no additional database. Its spans reach the collector on a dedicated,
+  bearer-authenticated receiver and are attributed by a new processor to the
+  project and workload the **gateway-validated key** belongs to, resolved
+  through the hub: mixed batches are split per project, the caller's own
+  tenant label is overwritten, and a span no project can own is dropped and
+  counted (`avuru_ai_attribution_dropped_total`) rather than stored under a
+  guess. The `ai` module gains its first tables (`ai_workload`,
+  `ai_gateway_key`, migration 0025). Content persistence is off at both of
+  the gateway's controls and the collector's redaction runs on top; the
+  chart's Ingress never routes to the gateway. An install that leaves the flag
+  off renders byte-identically. Registration, keys and policies follow in the
+  next part. See `design/2026-09-22-ai-gateway.md`.
+
 ### Changed
 
 - **Log panels scroll inside their own box.** A panel no longer grows the page
