@@ -15,6 +15,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 // A prompt whose words are countable and whose sentinel must never be stored.
@@ -253,5 +254,118 @@ func TestAIGatewayQual_ContentOnIsDetectable(t *testing.T) {
 	waitSpans(t, vk.ID, 1)
 	if n := sentinelRows(t, vk.ID, sentinel); n == 0 {
 		t.Fatalf("content logging ON at both controls, yet the sentinel never reached otel_traces — the OFF assertion is vacuous")
+	}
+}
+
+func TestAIGatewayQual_NoKeyIsRefusedBeforeProvider(t *testing.T) {
+	requireAIGatewayE2E(t)
+	before := mockRequests(t)
+	r := chat(t, "", modelChat, "no key", false)
+	if r.Status != 401 {
+		t.Errorf("no virtual key → %d, want 401 (enforce_auth_on_inference): %s", r.Status, r.Body)
+	}
+	if got := mockRequests(t) - before; got != 0 {
+		t.Errorf("provider reached %d times without a key", got)
+	}
+}
+
+func TestAIGatewayQual_RevokedKeyFailsBeforeProvider(t *testing.T) {
+	requireAIGatewayE2E(t)
+	vk := createVK(t, vkSpec{Name: "qual-revoke"})
+	if r := chat(t, vk.Value, modelChat, "still live", false); r.Status != 200 {
+		t.Fatalf("live key: %d %s", r.Status, r.Body)
+	}
+	updateVK(t, vk.ID, map[string]any{"is_active": false})
+	before := mockRequests(t)
+	r := chat(t, vk.Value, modelChat, "after revoke", false)
+	if r.Status != 403 && r.Status != 401 {
+		t.Errorf("revoked key → %d, want 403 (access_blocked): %s", r.Status, r.Body)
+	}
+	t.Logf("RECORD revoked key → %d %s", r.Status, r.Body)
+	if got := mockRequests(t) - before; got != 0 {
+		t.Errorf("provider reached %d times with a revoked key", got)
+	}
+
+	// DELETE is the other revocation; it must behave the same.
+	vk2 := createVK(t, vkSpec{Name: "qual-delete"})
+	if err := deleteVK(vk2.ID); err != nil {
+		t.Fatal(err)
+	}
+	before = mockRequests(t)
+	r = chat(t, vk2.Value, modelChat, "after delete", false)
+	if r.Status/100 == 2 {
+		t.Errorf("deleted key still infers: %d", r.Status)
+	}
+	if got := mockRequests(t) - before; got != 0 {
+		t.Errorf("provider reached %d times with a deleted key", got)
+	}
+}
+
+func TestAIGatewayQual_DisallowedModelFailsBeforeProvider(t *testing.T) {
+	requireAIGatewayE2E(t)
+	// KeyIDs: ["*"] is required — see vkProviderConfig.KeyIDs' RECORD comment
+	// in aigateway_helpers_test.go: without it the provider config has zero
+	// usable keys and even the ALLOWED model 400s with no_key_supports_model.
+	vk := createVK(t, vkSpec{Name: "qual-models", ProviderConfigs: []vkProviderConfig{
+		{Provider: "openai", AllowedModels: []string{"gpt-4o-mini"}, KeyIDs: []string{"*"}, Weight: 1},
+	}})
+	if r := chat(t, vk.Value, modelChatMini, "allowed", false); r.Status != 200 {
+		t.Fatalf("allowed model: %d %s", r.Status, r.Body)
+	}
+	before := mockRequests(t)
+	r := chat(t, vk.Value, modelChat, "not allowed", false)
+	if r.Status != 403 {
+		t.Errorf("disallowed model → %d, want 403 (model_blocked): %s", r.Status, r.Body)
+	}
+	t.Logf("RECORD disallowed model → %d %s", r.Status, r.Body)
+	if got := mockRequests(t) - before; got != 0 {
+		t.Errorf("provider reached %d times for a disallowed model", got)
+	}
+	// The other provider is not in provider_configs at all.
+	before = mockRequests(t)
+	r = postJSON(t, aigwURL+"/v1/chat/completions", vk.Value, map[string]any{
+		"model": modelClaude, "messages": []map[string]string{{"role": "user", "content": "x"}},
+	})
+	if r.Status/100 == 2 {
+		t.Errorf("unlisted provider still infers: %d", r.Status)
+	}
+	if got := mockRequests(t) - before; got != 0 {
+		t.Errorf("provider reached %d times for an unlisted provider", got)
+	}
+}
+
+func TestAIGatewayQual_ExpiredKeyFailsBeforeProvider(t *testing.T) {
+	requireAIGatewayE2E(t)
+	// RECORD (Task 8 boot probe): create rejects a past expires_at outright
+	// (400 "expires_at must be a future timestamp") — there is no way to
+	// create an already-expired key directly. Instead create one that
+	// expires almost immediately and wait for it to lapse.
+	vk := createVK(t, vkSpec{Name: "qual-expired", ExpiresAt: time.Now().Add(2 * time.Second).UTC().Format(time.RFC3339)})
+	time.Sleep(3 * time.Second)
+	before := mockRequests(t)
+	r := chat(t, vk.Value, modelChat, "expired", false)
+	if r.Status/100 == 2 {
+		t.Errorf("expired key still infers: %d %s", r.Status, r.Body)
+	}
+	t.Logf("RECORD expired key → %d %s", r.Status, r.Body)
+	if got := mockRequests(t) - before; got != 0 {
+		t.Errorf("provider reached %d times with an expired key", got)
+	}
+}
+
+func TestAIGatewayQual_RequestRateLimit(t *testing.T) {
+	requireAIGatewayE2E(t)
+	one := 1
+	vk := createVK(t, vkSpec{Name: "qual-rl", RateLimit: &vkRateLimit{RequestMaxLimit: &one, RequestResetDuration: "1h"}})
+	if r := chat(t, vk.Value, modelChat, "first", false); r.Status != 200 {
+		t.Fatalf("first call: %d %s", r.Status, r.Body)
+	}
+	before := mockRequests(t)
+	r := chat(t, vk.Value, modelChat, "second", false)
+	if r.Status != 429 {
+		t.Errorf("second call → %d, want 429 (request_limited): %s", r.Status, r.Body)
+	}
+	if got := mockRequests(t) - before; got != 0 {
+		t.Errorf("provider reached %d times past the request limit", got)
 	}
 }

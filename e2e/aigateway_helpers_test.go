@@ -28,11 +28,21 @@ var (
 	mockLLMURL = envOr("AVURUOBS_E2E_MOCKLLM_URL", "http://localhost:18091")
 )
 
+// RECORD (Task 6-8 make-target run): `make e2e-aigateway` starts `go test`
+// immediately after `docker compose up -d` returns for gateway/mockllm/
+// ai-gateway — with no `--wait` on ai-gateway (unlike clickhouse/hub, which
+// get one). Bifrost's own migrations + model-catalog init take several
+// seconds after the container reports "Started", so the FIRST test to run
+// hit a bare connection EOF against :18090 every time. waitAIGatewayReady
+// already existed in this file to solve exactly this but was never called
+// from anywhere — wiring it in here (once per test, cheap after the first
+// successful poll) is the fix, not a Makefile change.
 func requireAIGatewayE2E(t *testing.T) {
 	t.Helper()
 	if os.Getenv("AVURUOBS_E2E_AIGATEWAY") != "1" {
 		t.Skip("set AVURUOBS_E2E_AIGATEWAY=1 (needs docker-compose.aigateway-e2e.yaml — make e2e-aigateway)")
 	}
+	waitAIGatewayReady(t)
 }
 
 // --- models --------------------------------------------------------------
@@ -54,6 +64,17 @@ type vkProviderConfig struct {
 	Provider      string   `json:"provider"`
 	AllowedModels []string `json:"allowed_models,omitempty"`
 	Weight        float64  `json:"weight,omitempty"`
+	// KeyIDs selects which of the provider's keys this config may use.
+	// RECORD (Task 8 boot probe): the governance API's create/update body
+	// does NOT take a `keys` array of names, nor an `allow_all_keys` bool —
+	// both are silently ignored (the stored provider config keeps
+	// allow_all_keys=false, keys=[]). The field the server actually reads
+	// is `key_ids`, discovered in the bundled UI's minified JS
+	// (`key_ids:e.allow_all_keys?['*']:e.keys?.map(e=>e.key_id)||[]`):
+	// "*" means every key on the provider, otherwise a list of key UUIDs.
+	// Omitting KeyIDs entirely leaves the provider config with zero usable
+	// keys, so any restricted ProviderConfigs entry MUST set KeyIDs.
+	KeyIDs []string `json:"key_ids,omitempty"`
 }
 
 type vkBudget struct {
