@@ -75,6 +75,9 @@ SENSOR_MODULES := tdp-estimator
 # Client binaries under clients/ — separate modules with their own toolchains,
 # so they never weigh on the hub build.
 CLIENTS := cli grafana-datasource
+# Test-support tools under tools/ that are their own Go module and ship as an
+# image the e2e overlays build — a break there breaks an e2e, so `check` gates it.
+TOOLS := mockllm
 
 check:
 	@tools/check-readme-version.sh
@@ -90,6 +93,10 @@ check:
 	@for c in $(CLIENTS); do \
 		echo "== clients/$$c"; \
 		( cd clients/$$c && go build ./... && go vet ./... && go test ./... ) || exit 1; \
+	done
+	@for x in $(TOOLS); do \
+		echo "== tools/$$x"; \
+		( cd tools/$$x && go build ./... && go vet ./... && go test ./... ) || exit 1; \
 	done
 	cd ui && npm run lint && npm run build
 

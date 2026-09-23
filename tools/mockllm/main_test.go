@@ -165,3 +165,73 @@ func TestStatsAndReset(t *testing.T) {
 		t.Fatalf("after reset = %+v", s)
 	}
 }
+
+func TestEmbeddings(t *testing.T) {
+	srv := httptest.NewServer(newHandler())
+	defer srv.Close()
+	resp, body := postJSON(t, srv, "/v1/embeddings",
+		`{"model":"text-embedding-3-small","input":["one two","three"]}`)
+	if resp.StatusCode != 200 {
+		t.Fatalf("status %d: %s", resp.StatusCode, body)
+	}
+	var out struct {
+		Data  []struct{ Index int } `json:"data"`
+		Usage struct {
+			PromptTokens int `json:"prompt_tokens"`
+		} `json:"usage"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Data) != 2 || out.Usage.PromptTokens != 3 {
+		t.Fatalf("out = %+v", out)
+	}
+}
+
+func TestResponses(t *testing.T) {
+	srv := httptest.NewServer(newHandler())
+	defer srv.Close()
+	_, body := postJSON(t, srv, "/v1/responses", `{"model":"gpt-4o","input":"one two three four"}`)
+	var out struct {
+		Output []struct{ Type string } `json:"output"`
+		Usage  struct {
+			InputTokens  int `json:"input_tokens"`
+			OutputTokens int `json:"output_tokens"`
+		} `json:"usage"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatalf("%v\n%s", err, body)
+	}
+	if len(out.Output) != 1 || out.Output[0].Type != "message" || out.Usage.InputTokens != 4 || out.Usage.OutputTokens != 7 {
+		t.Fatalf("out = %+v", out)
+	}
+}
+
+func TestAnthropicMessages(t *testing.T) {
+	srv := httptest.NewServer(newHandler())
+	defer srv.Close()
+	_, body := postJSON(t, srv, "/v1/messages",
+		`{"model":"claude-sonnet-4-5","max_tokens":64,"messages":[{"role":"user","content":"one two"}]}`)
+	var out struct {
+		Type    string `json:"type"`
+		Content []struct{ Type, Text string } `json:"content"`
+		Usage   struct {
+			InputTokens  int `json:"input_tokens"`
+			OutputTokens int `json:"output_tokens"`
+		} `json:"usage"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatalf("%v\n%s", err, body)
+	}
+	if out.Type != "message" || len(out.Content) != 1 || out.Usage.InputTokens != 2 || out.Usage.OutputTokens != 7 {
+		t.Fatalf("out = %+v", out)
+	}
+
+	_, stream := postJSON(t, srv, "/v1/messages",
+		`{"model":"claude-sonnet-4-5","max_tokens":64,"stream":true,"messages":[{"role":"user","content":"x"}]}`)
+	for _, want := range []string{"event: message_start", "event: content_block_delta", "event: message_delta", `"output_tokens":7`, "event: message_stop"} {
+		if !strings.Contains(string(stream), want) {
+			t.Errorf("stream lacks %q:\n%s", want, stream)
+		}
+	}
+}
