@@ -36,3 +36,11 @@ export function useCollectionRuntimeControl(): boolean {
   const { data } = useCapabilities();
   return data?.collectionRuntimeControl ?? false;
 }
+
+// Whether the AI gateway management routes exist (chart flag
+// aiGateway.enabled with the ai module). Same default as the collection
+// control plane: management tabs must not appear unless the hub says so.
+export function useAIGateway(): boolean {
+  const { data } = useCapabilities();
+  return data?.aiGateway ?? false;
+}

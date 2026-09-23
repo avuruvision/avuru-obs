@@ -26,6 +26,8 @@ export interface CapabilitiesResponse {
   // collection.runtimeControl.enabled). Absent on hubs predating the flag —
   // treat as false.
   collectionRuntimeControl?: boolean;
+  // Whether the gateway management routes exist (aiGateway.enabled + ai module).
+  aiGateway?: boolean;
 }
 
 export interface ServiceStats {
@@ -1660,6 +1662,95 @@ export interface AIToolsResponse {
   // model. Reported so the screen can explain why this table did not narrow
   // with the others.
   modelFilterIgnored?: boolean;
+}
+
+// --- AI gateway (design/2026-09-22-ai-gateway.md) ---------------------------
+
+export interface AIGatewayStatus {
+  kind: string;
+  reachable: boolean;
+  version?: string;
+  message?: string;
+  inferenceUrl: string;
+  singleReplica: boolean;
+  contentLogging: boolean;
+}
+
+export type AIWorkloadKind = "application" | "agent" | "runner";
+
+export interface AIWorkload {
+  id: string;
+  project: string;
+  name: string;
+  kind: AIWorkloadKind;
+  owner?: string;
+  environment?: string;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AIWorkloadsResponse {
+  workloads: AIWorkload[];
+}
+
+export interface AIWorkloadRequest {
+  name: string;
+  kind: AIWorkloadKind;
+  owner: string;
+  environment: string;
+}
+
+// nulls/undefined mean "no limit". Budgets are monthly, in USD, enforced by
+// the gateway; the hub keeps no copy.
+export interface AIPolicy {
+  allowedModels: string[];
+  monthlyBudgetUsd?: number;
+  requestsPerMinute?: number;
+  tokensPerMinute?: number;
+}
+
+export type AIGatewayKeyState = "active" | "revoked";
+
+// Metadata only; the raw secret appears exactly once in CreatedAIGatewayKey.
+export interface AIGatewayKey {
+  id: string;
+  workloadId: string;
+  name: string;
+  prefix: string;
+  state: AIGatewayKeyState;
+  expiresAt?: string;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AIGatewayKeysResponse {
+  keys: AIGatewayKey[];
+}
+
+export interface CreateAIGatewayKeyRequest {
+  name: string;
+  expiresInDays?: number;
+  policy: AIPolicy;
+}
+
+export interface CreatedAIGatewayKey extends AIGatewayKey {
+  key: string; // shown once
+  policy: AIPolicy;
+}
+
+export interface AIKeyUsage {
+  keyId: string;
+  name: string;
+  spentUsd: number;
+  budgetUsd?: number;
+  error?: string;
+}
+
+export interface AIWorkloadUsage {
+  keys: AIKeyUsage[];
+  source: "gateway";
 }
 
 // The one rate table (design/2026-08-30-agents-budgets-and-rates.md). Model
