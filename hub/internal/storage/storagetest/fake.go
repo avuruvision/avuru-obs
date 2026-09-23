@@ -1272,3 +1272,71 @@ func (f *Fake) ResolveAIGatewayKeys(_ context.Context, ids []string) (map[string
 	}
 	return out, nil
 }
+
+// ListAIWorkloads filters by tenant set and sorts (Project, Name, ID) — no
+// locking, matching the rest of the fake's unsynchronized map fields (see
+// SaveAIWorkload above).
+func (f *Fake) ListAIWorkloads(_ context.Context, tenants []string) ([]storage.AIWorkload, error) {
+	in := map[string]bool{}
+	for _, t := range tenants {
+		in[t] = true
+	}
+	var out []storage.AIWorkload
+	for _, w := range f.AIWorkloads {
+		if in[w.Project] {
+			out = append(out, w)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Project != out[j].Project {
+			return out[i].Project < out[j].Project
+		}
+		if out[i].Name != out[j].Name {
+			return out[i].Name < out[j].Name
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out, nil
+}
+
+func (f *Fake) GetAIWorkload(_ context.Context, project, id string) (storage.AIWorkload, error) {
+	w, ok := f.AIWorkloads[id]
+	if !ok || w.Project != project {
+		return storage.AIWorkload{}, storage.ErrNotFound
+	}
+	return w, nil
+}
+
+// DeleteAIWorkload removes the entry, mirroring tombstone-then-FINAL.
+func (f *Fake) DeleteAIWorkload(_ context.Context, project, id string) error {
+	w, ok := f.AIWorkloads[id]
+	if !ok || w.Project != project {
+		return storage.ErrNotFound
+	}
+	delete(f.AIWorkloads, id)
+	return nil
+}
+
+func (f *Fake) ListAIGatewayKeys(_ context.Context, project, workloadID string) ([]storage.AIGatewayKey, error) {
+	var out []storage.AIGatewayKey
+	for _, k := range f.AIGatewayKeys {
+		if k.Project == project && k.WorkloadID == workloadID {
+			out = append(out, k)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].CreatedAt.After(out[j].CreatedAt)
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out, nil
+}
+
+func (f *Fake) GetAIGatewayKey(_ context.Context, project, id string) (storage.AIGatewayKey, error) {
+	k, ok := f.AIGatewayKeys[id]
+	if !ok || k.Project != project {
+		return storage.AIGatewayKey{}, storage.ErrNotFound
+	}
+	return k, nil
+}
