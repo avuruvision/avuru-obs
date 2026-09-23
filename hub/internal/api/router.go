@@ -516,6 +516,10 @@ func Register(serveMux *http.ServeMux, provider StoreProvider, cfg Config) {
 			mux.Handle("POST /api/v1/ai/workloads", a.secured(auth.RoleAdmin, a.handleCreateAIWorkload))
 			mux.Handle("PUT /api/v1/ai/workloads/{id}", a.secured(auth.RoleAdmin, a.handleUpdateAIWorkload))
 			mux.Handle("DELETE /api/v1/ai/workloads/{id}", a.secured(auth.RoleAdmin, a.handleDeleteAIWorkload))
+			mux.Handle("GET /api/v1/ai/workloads/{id}/keys", a.secured(auth.RoleViewer, a.handleListAIGatewayKeys))
+			mux.Handle("POST /api/v1/ai/workloads/{id}/keys", a.secured(auth.RoleAdmin, a.handleCreateAIGatewayKey))
+			mux.Handle("DELETE /api/v1/ai/workloads/{id}/keys/{keyId}", a.secured(auth.RoleAdmin, a.handleRevokeAIGatewayKey))
+			mux.Handle("POST /api/v1/ai/workloads/{id}/keys/{keyId}/rotate", a.secured(auth.RoleAdmin, a.handleRotateAIGatewayKey))
 		}
 	}
 	if active.Enabled(modules.MCP) {
