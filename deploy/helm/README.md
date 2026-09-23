@@ -130,6 +130,43 @@ break under `enforce`. The chart provisions the sensor's own key automatically
 (`auth.ingest.provisionSensorKey`), so avuru's own agent is never the one that
 breaks. Set `auth.ingest.mode=off` to remove the surface entirely.
 
+## AI gateway (optional)
+
+`aiGateway.enabled=true` deploys one Bifrost instance (pinned by digest) that
+issues a key per registered workload and enforces model allowlists, monthly
+budgets and rate limits before a request reaches a provider. Its spans land in
+this install's ClickHouse under the project and workload the **validated key**
+belongs to; a tenant label set by the caller is ignored on that path.
+
+Requires `modules.ai.enabled`, `gateway.enabled` and `auth.ingest.mode` of
+`log` or `enforce` (the chart refuses otherwise, with the reason).
+
+```yaml
+modules:
+  ai:
+    enabled: true
+aiGateway:
+  enabled: true
+  providers:
+    openai:
+      existingSecret: openai-api-key   # key: api-key
+```
+
+Applications call the in-cluster Service `<release>-ai-gateway:8080` with the
+key the Workloads screen issued (`x-bf-vk` header). The chart's Ingress never
+routes to it; exposing inference outside the cluster is your own Ingress rule,
+allowlisting `/v1/chat/completions` and the other inference paths — never
+`/api/`.
+
+What it does not do, stated plainly: one replica only (the governance state is
+an embedded store on a PVC); a request already running when a budget is reached
+may finish and exceed it (the overrun is shown); Bifrost prices requests from
+its own model catalog, which it refreshes from upstream — that is an outbound
+call the gateway makes, beside the provider calls.
+
+Content persistence is off at the gateway's log store and its OTel exporter,
+and the collector's `gateway.genai.redactContent` stage runs on top.
+
 ## Upgrading
 
 ```bash
