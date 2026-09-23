@@ -1,6 +1,6 @@
 # Thin root dispatcher ONLY — build logic lives in each component
 # (agent_docs/development.md). Keep it that way.
-.PHONY: hub ui ui-image gateway-image agent-image check helm-check e2e e2e-compat e2e-helm e2e-ui dev dev-clean version version-set notices sync-hub-chart e2e-aigateway e2e-aigateway-content-on
+.PHONY: hub ui ui-image gateway-image agent-image check helm-check e2e e2e-compat e2e-helm e2e-ui dev dev-clean version version-set notices sync-hub-chart e2e-aigateway e2e-aigateway-content-on e2e-aigateway-attribution
 
 COMPOSE := docker compose -f deploy/compose/docker-compose.yaml
 
@@ -167,6 +167,22 @@ e2e-aigateway-content-on:
 		AVURUOBS_E2E_HUB_URL=http://localhost:18086 \
 		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
 		go test -tags=e2e -count=1 -v -run 'AIGatewayQual_ContentOnIsDetectable' ./... ; rc=$$? ; \
+	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
+
+# The shipped collection path (design/2026-09-22-ai-gateway.md, plan 2):
+# Bifrost exports to the bearer-authenticated receiver, and aiattribution
+# lands each span under the project its key belongs to — or drops it.
+e2e-aigateway-attribution: export AVURUOBS_AUTH_ADMIN_PASSWORD := e2e-admin-pw
+e2e-aigateway-attribution: export AVURUOBS_AIGATEWAY_CONFIG := bifrost.config.attributed.json
+e2e-aigateway-attribution:
+	$(AIGATEWAY_COMPOSE) down -v --remove-orphans
+	$(AIGATEWAY_COMPOSE) up -d --build --wait clickhouse hub
+	$(AIGATEWAY_COMPOSE) up -d --build gateway mockllm ai-gateway
+	cd e2e && AVURUOBS_E2E_AIGATEWAY=1 AVURUOBS_E2E_AIGATEWAY_ATTRIBUTION=1 \
+		AVURUOBS_E2E_HUB_URL=http://localhost:18086 \
+		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
+		AVURUOBS_E2E_COMPOSE_ARGS="$(AIGATEWAY_COMPOSE_ARGS)" \
+		go test -tags=e2e -count=1 -v -run 'AIGatewayAttribution' ./... ; rc=$$? ; \
 	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
 
 # Chart render assertions (lint + template matrix) — fast, no cluster.
