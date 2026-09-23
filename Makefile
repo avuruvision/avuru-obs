@@ -67,7 +67,7 @@ agent-image:
 # Every in-repo gateway module is its own Go module (OCB resolves them via
 # `replaces`), so each needs building and testing explicitly — a module missing
 # from this list is a module CI does not gate.
-GATEWAY_MODULES := sentryreceiver avuruingestauth tenantfromauth
+GATEWAY_MODULES := sentryreceiver avuruingestauth tenantfromauth aiattribution
 
 # Every in-repo sensor module (like the gateway modules) is its own Go
 # module — a module missing from this list is a module CI does not gate.

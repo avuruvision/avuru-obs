@@ -32,10 +32,11 @@ COPY gateway/sentryreceiver ./sentryreceiver
 # (../avuruingestauth, ../tenantfromauth relative to the generated build/go.mod).
 COPY gateway/avuruingestauth ./avuruingestauth
 COPY gateway/tenantfromauth ./tenantfromauth
+COPY gateway/aiattribution ./aiattribution
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} builder --config ocb-manifest.yaml
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /src/build/avuru-gateway /avuru-gateway
-# OTLP gRPC / OTLP HTTP / Sentry ingest / healthcheck
-EXPOSE 4317 4318 4319 13133
+# OTLP gRPC / OTLP HTTP / Sentry ingest / AI-gateway OTLP gRPC+HTTP / healthcheck
+EXPOSE 4317 4318 4319 4337 4338 13133
 ENTRYPOINT ["/avuru-gateway"]
