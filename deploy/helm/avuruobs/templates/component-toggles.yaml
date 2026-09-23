@@ -48,3 +48,17 @@ schema all stay in the primary cluster.
     {{- end }}
   {{- end }}
 {{- end }}
+
+{{- /* AI gateway (design/2026-09-22-ai-gateway.md). Three things it cannot do
+       without, each refused with the reason. */}}
+{{- if .Values.aiGateway.enabled }}
+  {{- if not .Values.modules.ai.enabled }}
+  {{- fail "aiGateway.enabled requires modules.ai.enabled — the Workloads and Access & budgets tabs live on the AI screen, and the ai module owns the ai_workload / ai_gateway_key tables." }}
+  {{- end }}
+  {{- if not .Values.gateway.enabled }}
+  {{- fail "aiGateway.enabled requires gateway.enabled — the gateway's spans are attributed by the collector's aiattribution processor; without a collector here they have nowhere to go." }}
+  {{- end }}
+  {{- if eq .Values.auth.ingest.mode "off" }}
+  {{- fail "aiGateway.enabled requires auth.ingest.mode to be log or enforce — the attribution processor resolves key ids through the hub with the ingest internal token, which only exists when ingest keys are on." }}
+  {{- end }}
+{{- end }}

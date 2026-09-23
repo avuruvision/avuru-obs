@@ -631,3 +631,34 @@ true
   value: {{ .Values.modules.mcp.oauth.dynamicRegistration | quote }}
 {{- end }}
 {{- end -}}
+
+{{/* AI gateway (design/2026-09-22-ai-gateway.md). Same true/"" contract as the
+     collect* helpers — consume via `if include`, never compare to "false". The
+     guards in component-toggles.yaml refuse the combinations this cannot
+     render sensibly, so this helper is the flag and nothing else. */}}
+{{- define "avuruobs.aiGatewayEnabled" -}}
+{{- if .Values.aiGateway.enabled -}}true{{- end -}}
+{{- end -}}
+
+{{- define "avuruobs.aiGatewaySecretName" -}}
+{{- printf "%s-ai-gateway" (include "avuruobs.fullname" .) -}}
+{{- end -}}
+
+{{/* Bifrost image reference: by digest when pinned (the tag is then
+     documentation), by tag otherwise. Digests never pass through the
+     registry-prefix helper — a digest names an exact blob, not a tag to
+     re-home. */}}
+{{- define "avuruobs.aiGatewayImage" -}}
+{{- $i := .Values.aiGateway.image -}}
+{{- if $i.digest -}}{{ $i.repository }}@{{ $i.digest }}{{- else -}}{{ $i.repository }}:{{ $i.tag }}{{- end -}}
+{{- end -}}
+
+{{/* Where the attribution processor resolves key ids. Follows hubValidateUrl:
+     this namespace's hub, or the central one for a gateway-only cluster. */}}
+{{- define "avuruobs.hubAIResolveUrl" -}}
+{{- if .Values.hub.enabled -}}
+http://{{ include "avuruobs.fullname" . }}-hub:80/internal/v1/ai/gateway-keys/resolve
+{{- else -}}
+{{ trimSuffix "/" .Values.hub.external.url }}/internal/v1/ai/gateway-keys/resolve
+{{- end -}}
+{{- end -}}
