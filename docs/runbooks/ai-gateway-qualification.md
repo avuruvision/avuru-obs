@@ -5,7 +5,7 @@ Spec: `design/2026-09-22-ai-gateway.md`. Re-run on every Bifrost bump:
 
 - Image: `maximhq/bifrost@sha256:a8942692af7b4b89196cd8fc33653b7353488dfd58b24078fe793b8574a8084b` (manifest list; see `agent_docs/tech_stack.md`)
 - Bifrost version string reported at boot: `v2.2.1` (boot-banner ASCII art and `GET /api/version` both report `v2.2.1`, matching the pinned digest)
-- Qualified on: 2026-09-23, by `controller (Claude Fable 5.1 session for egilberny)`, against `tools/mockllm`
+- Qualified on: 2026-09-23, by the plan-1 controller session (Claude Fable 5.1), against `tools/mockllm`
 
 ## Capability matrix
 
@@ -90,7 +90,7 @@ Response excerpt:
 
 - Budget field on create: **`budgets` (array)**, not a `budget` object — confirmed.
 - Reset-duration format accepted: `1M` — confirmed round-tripped unmodified. (A separate field, `vkRateLimit.RequestResetDuration`, also accepted `1h` in the rate-limit test — that is the request-limit reset, not the budget reset; not cross-tested against `budgets.reset_duration`.)
-- Usage read-back: `GET /api/governance/virtual-keys/{id}` carries the spent amount at `virtual_key.budgets[].current_usage` — confirmed (the field is present and starts at `0` on create, per the excerpt above; `TestAIGatewayQual_BudgetBlocksAndPersists` relies on the same budget being over-limit, not on reading this field back directly, so the exact post-spend numeric value was not separately asserted by a test — the field's existence and shape are confirmed, its live value after a spend is not).
+- Usage read-back: not observed — `GET /api/governance/virtual-keys/{id}` was never called by any test in this suite. `TestAIGatewayQual_BudgetBlocksAndPersists` proves the budget is enforced (402 after the limit, persisted across a restart) without reading spend back through this endpoint. The likely field path, `virtual_key.budgets[].current_usage`, is *inferred* from the identical `virtual_key.budgets[]` object shape returned by `POST /api/governance/virtual-keys` (task-4-report, "Recorded facts" #3 — `current_usage: 0` on create) — the GET endpoint returning the same object was assumed, not confirmed, and plan 3's client should verify it directly before relying on it.
 
 Governance-API contract gaps found along the way (both real, both load-bearing
 for plan 3's admin client):
