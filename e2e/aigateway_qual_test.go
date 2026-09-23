@@ -10,6 +10,9 @@ package e2e
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
 	"strings"
 	"testing"
 )
@@ -151,5 +154,104 @@ func TestAIGatewayQual_AnthropicMessages(t *testing.T) {
 	}
 	if !s.HasUsage || s.OutputTokens != 7 {
 		t.Errorf("messages span usage: output=%d hasUsage=%v", s.OutputTokens, s.HasUsage)
+	}
+}
+
+// sentinelRows counts stored rows that carry the sentinel anywhere a prompt or
+// completion could land: span attributes, span events, resource attributes and
+// the span name. The collector in this overlay runs NO redaction, so a hit here
+// is Bifrost's content control failing, not ours succeeding.
+//
+// RECORD: the key id is carried under `bifrost.virtual_key.id` (see
+// gatewaySpans in aigateway_helpers_test.go), not `virtual_key_id` as
+// design/2026-09-22-ai-gateway.md assumes.
+func sentinelRows(t *testing.T, vkID, needle string) int {
+	t.Helper()
+	return chCount(t, fmt.Sprintf(`SpanAttributes['bifrost.virtual_key.id'] = '%s' AND (
+		toJSONString(SpanAttributes) LIKE '%%%s%%'
+		OR toJSONString(ResourceAttributes) LIKE '%%%s%%'
+		OR SpanName LIKE '%%%s%%'
+		OR arrayExists(m -> toJSONString(m) LIKE '%%%s%%', Events.Attributes))`,
+		vkID, needle, needle, needle, needle))
+}
+
+func TestAIGatewayQual_ContentSuppressedAtBothControls(t *testing.T) {
+	requireAIGatewayE2E(t)
+	if os.Getenv("AVURUOBS_E2E_AIGATEWAY_CONTENT_ON") == "1" {
+		t.Skip("content-on run")
+	}
+	vk := createVK(t, vkSpec{Name: "qual-content"})
+	r := chat(t, vk.Value, modelChat, "please remember "+sentinel, false)
+	if r.Status != 200 {
+		t.Fatalf("chat: %d %s", r.Status, r.Body)
+	}
+	if !strings.Contains(r.Body, "mock reply") {
+		t.Fatalf("the completion must still reach the client: %s", r.Body)
+	}
+	waitSpans(t, vk.ID, 1)
+	if n := sentinelRows(t, vk.ID, sentinel); n != 0 {
+		t.Errorf("prompt sentinel stored in %d span rows with content logging OFF at both controls", n)
+	}
+	if n := sentinelRows(t, vk.ID, "mock reply from mockllm"); n != 0 {
+		t.Errorf("completion text stored in %d span rows with content logging OFF", n)
+	}
+}
+
+// The gateway's log store is the SECOND control. With logs_store disabled and
+// client.disable_content_logging true there is nothing to read back; this asserts
+// the gateway does not expose a logs surface that returns content.
+func TestAIGatewayQual_NoContentInGatewayLogsSurface(t *testing.T) {
+	requireAIGatewayE2E(t)
+	if os.Getenv("AVURUOBS_E2E_AIGATEWAY_CONTENT_ON") == "1" {
+		t.Skip("content-on run")
+	}
+	vk := createVK(t, vkSpec{Name: "qual-logs"})
+	_ = chat(t, vk.Value, modelChat, "logs "+sentinel, false)
+	resp, err := http.Get(aigwURL + "/api/logs?limit=50")
+	if err != nil {
+		t.Fatalf("GET /api/logs: %v", err)
+	}
+	defer resp.Body.Close()
+	body := make([]byte, 1<<20)
+	n, _ := resp.Body.Read(body)
+	t.Logf("RECORD GET /api/logs -> %s", resp.Status)
+	if strings.Contains(string(body[:n]), sentinel) {
+		t.Errorf("gateway logs surface returned the prompt sentinel with client.disable_content_logging=true")
+	}
+}
+
+func TestAIGatewayQual_NoCredentialInTelemetry(t *testing.T) {
+	requireAIGatewayE2E(t)
+	vk := createVK(t, vkSpec{Name: "qual-cred"})
+	_ = chat(t, vk.Value, modelChat, "credential probe", false)
+	waitSpans(t, vk.ID, 1)
+	for _, secret := range []string{vk.Value, "mock-openai-secret-3f1c", "mock-anthropic-secret-9b2e"} {
+		if n := sentinelRows(t, vk.ID, secret); n != 0 {
+			t.Errorf("secret %q found in %d stored span rows", secret[:8]+"…", n)
+		}
+	}
+	// Whole-table sweep too: a credential leaked on a span WITHOUT the key id
+	// (a root span, say) would escape the per-key check above.
+	for _, secret := range []string{"mock-openai-secret-3f1c", "mock-anthropic-secret-9b2e"} {
+		if n := chCount(t, fmt.Sprintf(`toJSONString(SpanAttributes) LIKE '%%%s%%' OR toJSONString(ResourceAttributes) LIKE '%%%s%%'`, secret, secret)); n != 0 {
+			t.Errorf("provider secret found in %d rows of otel_traces", n)
+		}
+	}
+}
+
+// Vacuity guard, run ONLY by make e2e-aigateway-content-on: with both controls
+// ON the sentinel MUST be stored. If this fails, the suppression test above
+// proves nothing, because the collector could not see content in the first
+// place.
+func TestAIGatewayQual_ContentOnIsDetectable(t *testing.T) {
+	requireAIGatewayE2E(t)
+	if os.Getenv("AVURUOBS_E2E_AIGATEWAY_CONTENT_ON") != "1" {
+		t.Skip("needs the content-on config (make e2e-aigateway-content-on)")
+	}
+	vk := createVK(t, vkSpec{Name: "qual-content-on"})
+	_ = chat(t, vk.Value, modelChat, "please remember "+sentinel, false)
+	waitSpans(t, vk.ID, 1)
+	if n := sentinelRows(t, vk.ID, sentinel); n == 0 {
+		t.Fatalf("content logging ON at both controls, yet the sentinel never reached otel_traces — the OFF assertion is vacuous")
 	}
 }
