@@ -5,6 +5,7 @@
 #
 #   make e2e-aigateway              # content OFF at both Bifrost controls (the shipped default)
 #   make e2e-aigateway-content-on   # content ON — proves the suppression assertion can fail
+#   make e2e-aigateway-attribution  # Bifrost exports to the attributed receiver (plan 2)
 #
 # Bifrost is pinned BY DIGEST; the value must match agent_docs/tech_stack.md.
 services:
@@ -13,6 +14,7 @@ services:
       - "18086:8080"
     environment:
       AVURUOBS_MODULES: "core,logs,infra-metrics,profiling,error-tracking,alerting,mcp,ai"
+      AVURUOBS_INGEST_INTERNAL_TOKEN: e2e-internal-token
 
   migrate:
     environment:
@@ -26,10 +28,19 @@ services:
   gateway:
     volumes: !override
       - ./gateway/config.aigateway-qual.yaml:/etc/avuru/config.yaml:ro
+    environment:
+      AVURUOBS_INGEST_INTERNAL_TOKEN: e2e-internal-token
+      AVURUOBS_AI_GATEWAY_INGEST_TOKEN: e2e-aigateway-token
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      hub:
+        condition: service_started
     ports: !override
       - "4347:4317"
       - "4348:4318"
       - "127.0.0.1:13153:13133"
+      - "127.0.0.1:4358:4338"
 
   # HotROD is not needed here and would only add noise to otel_traces.
   demo:
