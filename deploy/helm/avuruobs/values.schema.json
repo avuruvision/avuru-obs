@@ -573,6 +573,53 @@
       },
       "additionalProperties": false
     },
+    "aiGateway": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "image": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "repository": { "type": "string", "minLength": 1 },
+            "tag": { "type": "string" },
+            "digest": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64})?$" }
+          },
+          "required": ["repository"]
+        },
+        "replicas": { "type": "integer", "minimum": 1, "maximum": 1 },
+        "persistence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "size": { "type": "string", "minLength": 1 },
+            "storageClass": { "type": "string" }
+          }
+        },
+        "providers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "existingSecret": { "type": "string", "minLength": 1 },
+              "baseUrl": { "type": "string" }
+            },
+            "required": ["existingSecret"]
+          }
+        },
+        "admin": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "username": { "type": "string", "minLength": 1 },
+            "password": { "type": "string" }
+          }
+        },
+        "resources": { "type": "object" }
+      }
+    },
     "cost": {
       "type": "object",
       "properties": {

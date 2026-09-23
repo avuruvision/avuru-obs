@@ -1,0 +1,79 @@
+{{- if include "avuruobs.aiGatewayEnabled" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "avuruobs.fullname" . }}-ai-gateway
+  labels:
+    {{- include "avuruobs.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ai-gateway
+spec:
+  # ONE replica and Recreate: the embedded store is a single SQLite file on a
+  # ReadWriteOnce volume. A rolling update would start a second writer.
+  replicas: {{ .Values.aiGateway.replicas }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "avuruobs.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: ai-gateway
+  template:
+    metadata:
+      labels:
+        {{- include "avuruobs.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: ai-gateway
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/ai-gateway-secret.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: bifrost
+          image: {{ include "avuruobs.aiGatewayImage" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            {{- range $pname, $p := .Values.aiGateway.providers }}
+            - name: AVURUOBS_AI_PROVIDER_{{ $pname | upper | replace "-" "_" }}_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $p.existingSecret }}
+                  key: api-key
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            {{- /* The config sits INSIDE the data mount as a subPath so Bifrost
+                   finds it at its default location; the qualification
+                   (docs/runbooks/ai-gateway-qualification.md, row 23) verified
+                   a read-only file there is accepted. */}}
+            - name: config
+              mountPath: /app/data/config.json
+              subPath: config.json
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.aiGateway.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "avuruobs.fullname" . }}-ai-gateway
+        - name: config
+          secret:
+            secretName: {{ include "avuruobs.aiGatewaySecretName" . }}
+            items:
+              - key: config.json
+                path: config.json
+{{- end }}
