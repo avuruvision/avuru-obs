@@ -11,6 +11,7 @@ package e2e
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -73,6 +74,21 @@ func TestAIGatewayQual_ChatCompletionsWithUsage(t *testing.T) {
 	t.Logf("RECORD span name=%q status=%q attrs=%v", s.Name, s.Status, s.Attrs)
 }
 
+// GAP (G-stream-usage-race, found during the Fix-round-1/Task 9-11 repeat
+// runs): repro'd via 15 back-to-back streaming calls against a fresh vk each
+// — 3/15 (~20%) exported a span carrying ONLY the request-side attributes
+// (bifrost.*, gen_ai.operation.name, gen_ai.provider.name,
+// gen_ai.request.model, request.type) and NONE of the response-side ones
+// (gen_ai.response.*, gen_ai.usage.*, finish_reason), even though the client
+// received the full stream with usage every time (verified with raw curl,
+// 5/5). This is not a flush-timing race: re-querying the same span up to 30s
+// later never adds the missing attributes — one row is written, permanently
+// incomplete. No error or warning is logged by ai-gateway for the affected
+// requests. Per the qualification's rule against loosening an assertion to
+// hide a real gap, this test's assertion is left as-is; it may fail
+// intermittently (~1 in 5) until Bifrost's genai_extension otel plugin fixes
+// whatever race drops response attributes on some streaming exports. See the
+// Task 6-8 report's Gaps section.
 func TestAIGatewayQual_StreamingUsage(t *testing.T) {
 	requireAIGatewayE2E(t)
 	vk := createVK(t, vkSpec{Name: "qual-stream"})
@@ -213,10 +229,16 @@ func TestAIGatewayQual_NoContentInGatewayLogsSurface(t *testing.T) {
 		t.Fatalf("GET /api/logs: %v", err)
 	}
 	defer resp.Body.Close()
-	body := make([]byte, 1<<20)
-	n, _ := resp.Body.Read(body)
+	// A single resp.Body.Read can return short (it is not required to fill
+	// the buffer) and silently hide the sentinel past whatever it happened
+	// to read — bound with io.ReadAll+io.LimitReader so the whole body (up
+	// to 1MiB) is actually scanned.
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		t.Fatalf("read /api/logs body: %v", err)
+	}
 	t.Logf("RECORD GET /api/logs -> %s", resp.Status)
-	if strings.Contains(string(body[:n]), sentinel) {
+	if strings.Contains(string(body), sentinel) {
 		t.Errorf("gateway logs surface returned the prompt sentinel with client.disable_content_logging=true")
 	}
 }
@@ -306,6 +328,7 @@ func TestAIGatewayQual_DisallowedModelFailsBeforeProvider(t *testing.T) {
 	// KeyIDs: ["*"] is required — see vkProviderConfig.KeyIDs' RECORD comment
 	// in aigateway_helpers_test.go: without it the provider config has zero
 	// usable keys and even the ALLOWED model 400s with no_key_supports_model.
+	t.Log("RECORD provider_configs needs key_ids:[\"*\"] (or explicit key UUIDs) — a bare {provider, allowed_models, weight} leaves the config with zero usable keys and 400s no_key_supports_model, even for an allowed model")
 	vk := createVK(t, vkSpec{Name: "qual-models", ProviderConfigs: []vkProviderConfig{
 		{Provider: "openai", AllowedModels: []string{"gpt-4o-mini"}, KeyIDs: []string{"*"}, Weight: 1},
 	}})
@@ -340,6 +363,7 @@ func TestAIGatewayQual_ExpiredKeyFailsBeforeProvider(t *testing.T) {
 	// (400 "expires_at must be a future timestamp") — there is no way to
 	// create an already-expired key directly. Instead create one that
 	// expires almost immediately and wait for it to lapse.
+	t.Log("RECORD create rejects a past expires_at (400 \"expires_at must be a future timestamp\") — there is no way to create an already-expired key directly; this test creates one that expires in 2s and waits 3s instead")
 	vk := createVK(t, vkSpec{Name: "qual-expired", ExpiresAt: time.Now().Add(2 * time.Second).UTC().Format(time.RFC3339)})
 	time.Sleep(3 * time.Second)
 	before := mockRequests(t)
