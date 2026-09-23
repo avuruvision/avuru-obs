@@ -107,6 +107,7 @@ func TestAIGatewayQual_StreamingUsage(t *testing.T) {
 
 	spans := waitSpans(t, vk.ID, 1)
 	s := spans[len(spans)-1]
+	t.Logf("RECORD G-stream-usage-race: Bifrost's genai_extension otel plugin permanently drops response-side attributes (gen_ai.response.*, gen_ai.usage.*, finish_reason) on roughly 20%% of streaming chat exports even though the client always receives the full usage chunk, and this assertion is left strict rather than loosened to hide it.")
 	if !s.HasUsage || s.OutputTokens != 7 {
 		t.Errorf("streamed span must carry usage from the final chunk: output=%d hasUsage=%v attrs=%v", s.OutputTokens, s.HasUsage, s.Attrs)
 	}
