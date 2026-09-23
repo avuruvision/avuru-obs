@@ -187,6 +187,12 @@ type Fake struct {
 	RevokedTokens   []string
 	TouchedTokens   []string
 
+	// AI gateway fakes. Workloads and keys keyed by ID (projects are disjoint
+	// in tests, so the id is enough); Save* overwrite, mirroring the
+	// ReplacingMergeTree upsert.
+	AIWorkloads   map[string]storage.AIWorkload
+	AIGatewayKeys map[string]storage.AIGatewayKey
+
 	// OAuth fakes. Same shape again: keyed by id/hash, live rows only, so a
 	// revoke deletes the entry rather than flagging it. OAuthErr forces a store
 	// failure — the middleware must answer 503, never 401, when the database is
@@ -1229,4 +1235,40 @@ func (f *Fake) TouchOAuthToken(_ context.Context, tokenHash string, at time.Time
 func (f *Fake) PodConnections(_ context.Context, q storage.InfraQuery) ([]storage.PodConnection, error) {
 	f.LastPodConnectionQuery = q
 	return f.PodConnectionRows, f.PodConnectionErr
+}
+
+// SaveAIWorkload mirrors the ReplacingMergeTree upsert by ID. No locking: the
+// Fake has no general mutex (only TrimMu, scoped to the trim methods), so
+// this matches the rest of the fake's unsynchronized map fields.
+func (f *Fake) SaveAIWorkload(_ context.Context, w storage.AIWorkload) error {
+	if f.AIWorkloads == nil {
+		f.AIWorkloads = map[string]storage.AIWorkload{}
+	}
+	f.AIWorkloads[w.ID] = w
+	return nil
+}
+
+// SaveAIGatewayKey mirrors the upsert; a later state replaces the earlier one.
+func (f *Fake) SaveAIGatewayKey(_ context.Context, k storage.AIGatewayKey) error {
+	if f.AIGatewayKeys == nil {
+		f.AIGatewayKeys = map[string]storage.AIGatewayKey{}
+	}
+	f.AIGatewayKeys[k.ID] = k
+	return nil
+}
+
+// ResolveAIGatewayKeys includes revoked keys and skips pending (empty
+// UpstreamID), like the real read.
+func (f *Fake) ResolveAIGatewayKeys(_ context.Context, ids []string) (map[string]storage.AIGatewayKeyOwner, error) {
+	out := map[string]storage.AIGatewayKeyOwner{}
+	want := map[string]bool{}
+	for _, id := range ids {
+		want[id] = true
+	}
+	for _, k := range f.AIGatewayKeys {
+		if k.UpstreamID != "" && want[k.UpstreamID] {
+			out[k.UpstreamID] = storage.AIGatewayKeyOwner{Project: k.Project, Workload: k.WorkloadID, Key: k.ID}
+		}
+	}
+	return out, nil
 }
