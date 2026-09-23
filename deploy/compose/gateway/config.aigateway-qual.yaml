@@ -1,0 +1,43 @@
+# Gateway collector config for the AI-gateway QUALIFICATION overlay.
+#
+# Deliberately WITHOUT transform/genai: the qualification measures Bifrost's
+# own content controls, and our redaction stage would hide a failure of theirs.
+# The shipped pipelines (config.yaml, the chart) keep the redaction — it is only
+# absent here, only for this measurement.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    send_batch_size: 4096
+    timeout: 1s
+
+exporters:
+  clickhouse:
+    endpoint: tcp://clickhouse:9000
+    username: avuru
+    password: avuru
+    database: otel
+    create_schema: false
+    timeout: 10s
+    retry_on_failure:
+      enabled: true
+      initial_interval: 2s
+      max_elapsed_time: 60s
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [clickhouse]

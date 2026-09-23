@@ -1,6 +1,6 @@
 # Thin root dispatcher ONLY — build logic lives in each component
 # (agent_docs/development.md). Keep it that way.
-.PHONY: hub ui ui-image gateway-image agent-image check helm-check e2e e2e-compat e2e-helm e2e-ui dev dev-clean version version-set notices sync-hub-chart
+.PHONY: hub ui ui-image gateway-image agent-image check helm-check e2e e2e-compat e2e-helm e2e-ui dev dev-clean version version-set notices sync-hub-chart e2e-aigateway e2e-aigateway-content-on
 
 COMPOSE := docker compose -f deploy/compose/docker-compose.yaml
 
@@ -129,6 +129,45 @@ e2e-compat:
 		AVURUOBS_E2E_CH_URL=http://localhost:18124 \
 		go test -tags=e2e -count=1 -v -run Compat ./... ; rc=$$? ; \
 	cd .. && $(COMPAT_COMPOSE) down -v && exit $$rc
+
+# OPT-IN AI-gateway qualification (design/2026-09-22-ai-gateway.md, plan 1):
+# Bifrost by digest + mockllm + a collector WITHOUT content redaction, so the
+# gateway's own content controls are what gets measured. Isolated project name
+# and remapped host ports (deploy/compose/docker-compose.aigateway-e2e.yaml).
+AIGATEWAY_COMPOSE := docker compose -p avuru-obs-aigateway-e2e \
+	-f deploy/compose/docker-compose.yaml \
+	-f deploy/compose/docker-compose.aigateway-e2e.yaml
+# The same prefix, relative to e2e/ — the suite drives `docker compose restart`
+# and `stop hub` itself for the persistence and outage checks.
+AIGATEWAY_COMPOSE_ARGS := -p avuru-obs-aigateway-e2e \
+	-f ../deploy/compose/docker-compose.yaml \
+	-f ../deploy/compose/docker-compose.aigateway-e2e.yaml
+
+e2e-aigateway: export AVURUOBS_AUTH_ADMIN_PASSWORD := e2e-admin-pw
+e2e-aigateway:
+	$(AIGATEWAY_COMPOSE) down -v --remove-orphans
+	$(AIGATEWAY_COMPOSE) up -d --build --wait clickhouse hub
+	$(AIGATEWAY_COMPOSE) up -d --build gateway mockllm ai-gateway
+	cd e2e && AVURUOBS_E2E_AIGATEWAY=1 \
+		AVURUOBS_E2E_HUB_URL=http://localhost:18086 \
+		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
+		AVURUOBS_E2E_COMPOSE_ARGS="$(AIGATEWAY_COMPOSE_ARGS)" \
+		go test -tags=e2e -count=1 -v -run 'AIGatewayQual' ./... ; rc=$$? ; \
+	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
+
+# Content ON at both controls: the sentinel MUST show up. This is the run that
+# proves the suppression test in e2e-aigateway is capable of failing.
+e2e-aigateway-content-on: export AVURUOBS_AUTH_ADMIN_PASSWORD := e2e-admin-pw
+e2e-aigateway-content-on: export AVURUOBS_AIGATEWAY_CONFIG := bifrost.config.content-on.json
+e2e-aigateway-content-on:
+	$(AIGATEWAY_COMPOSE) down -v --remove-orphans
+	$(AIGATEWAY_COMPOSE) up -d --build --wait clickhouse hub
+	$(AIGATEWAY_COMPOSE) up -d --build gateway mockllm ai-gateway
+	cd e2e && AVURUOBS_E2E_AIGATEWAY=1 AVURUOBS_E2E_AIGATEWAY_CONTENT_ON=1 \
+		AVURUOBS_E2E_HUB_URL=http://localhost:18086 \
+		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
+		go test -tags=e2e -count=1 -v -run 'AIGatewayQual_ContentOnIsDetectable' ./... ; rc=$$? ; \
+	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
 
 # Chart render assertions (lint + template matrix) — fast, no cluster.
 helm-check:

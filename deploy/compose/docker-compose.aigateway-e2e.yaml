@@ -1,0 +1,67 @@
+# OPT-IN overlay: AI-gateway qualification (design/2026-09-22-ai-gateway.md,
+# plan 1). The default stack is untouched — without this file nothing here
+# exists. Isolated project name + remapped host ports so it can run beside a
+# live stack on a shared machine (agent_docs/testing.md).
+#
+#   make e2e-aigateway              # content OFF at both Bifrost controls (the shipped default)
+#   make e2e-aigateway-content-on   # content ON — proves the suppression assertion can fail
+#
+# Bifrost is pinned BY DIGEST; the value must match agent_docs/tech_stack.md.
+services:
+  hub:
+    ports: !override
+      - "18086:8080"
+    environment:
+      AVURUOBS_MODULES: "core,logs,infra-metrics,profiling,error-tracking,alerting,mcp,ai"
+
+  migrate:
+    environment:
+      AVURUOBS_MODULES: "core,logs,infra-metrics,profiling,error-tracking,alerting,mcp,ai"
+
+  clickhouse:
+    ports: !override
+      - "127.0.0.1:18125:8123"
+      - "127.0.0.1:18126:9000"
+
+  gateway:
+    volumes: !override
+      - ./gateway/config.aigateway-qual.yaml:/etc/avuru/config.yaml:ro
+    ports: !override
+      - "4347:4317"
+      - "4348:4318"
+      - "127.0.0.1:13153:13133"
+
+  # HotROD is not needed here and would only add noise to otel_traces.
+  demo:
+    profiles: ["never"]
+  ui:
+    profiles: ["never"]
+
+  mockllm:
+    image: avuru-obs-mockllm:local
+    build:
+      context: ../..
+      dockerfile: tools/mockllm/Dockerfile
+    ports:
+      - "127.0.0.1:18091:8089"
+
+  ai-gateway:
+    # Manifest-list digest (arch-independent) — see agent_docs/tech_stack.md.
+    image: maximhq/bifrost@sha256:a8942692af7b4b89196cd8fc33653b7353488dfd58b24078fe793b8574a8084b
+    environment:
+      # The mock ignores credentials; these exist so Bifrost's `env.` references
+      # resolve. They are the strings the "no credential in telemetry" check
+      # searches for.
+      MOCK_OPENAI_API_KEY: mock-openai-secret-3f1c
+      MOCK_ANTHROPIC_API_KEY: mock-anthropic-secret-9b2e
+    volumes:
+      - ai-gateway-data:/app/data
+      - ./aigateway/${AVURUOBS_AIGATEWAY_CONFIG:-bifrost.config.json}:/app/data/config.json:ro
+    ports:
+      - "127.0.0.1:18090:8080"
+    depends_on:
+      - mockllm
+      - gateway
+
+volumes:
+  ai-gateway-data:
