@@ -518,3 +518,34 @@ func TestAIGatewayQual_CancelledStreamProducesOneSpan(t *testing.T) {
 		t.Logf("RECORD cancelled-stream span status=%q msg=%q hasUsage=%v output=%d", s.Status, s.StatusMessage, s.HasUsage, s.OutputTokens)
 	}
 }
+
+// The availability contract: an Obs outage does not stop configured inference.
+// In this plan the hub is not in the gateway's path at all, so this is the
+// baseline; plan 2 re-asserts it with the attribution processor resolving keys
+// through the hub (stale-grace must carry it), and plan 3 with the hub as the
+// key manager. All three must hold.
+func TestAIGatewayQual_InferenceSurvivesHubOutage(t *testing.T) {
+	requireAIGatewayE2E(t)
+	vk := createVK(t, vkSpec{Name: "qual-hubdown"})
+	composeAIGateway(t, "stop", "hub")
+	t.Cleanup(func() {
+		composeAIGateway(t, "start", "hub")
+		poll(t, 60*time.Second, func() error {
+			resp, err := http.Get(hubURL + "/healthz")
+			if err != nil {
+				return err
+			}
+			resp.Body.Close()
+			if resp.StatusCode != 200 {
+				return fmt.Errorf("hub %s", resp.Status)
+			}
+			return nil
+		})
+	})
+	if r := chat(t, vk.Value, modelChat, "hub is down", false); r.Status != 200 {
+		t.Errorf("inference with the hub stopped → %d %s", r.Status, r.Body)
+	}
+	if r := chat(t, "", modelChat, "hub is down, no key", false); r.Status != 401 {
+		t.Errorf("enforcement with the hub stopped → %d, want 401 — controls must not relax during an outage", r.Status)
+	}
+}
