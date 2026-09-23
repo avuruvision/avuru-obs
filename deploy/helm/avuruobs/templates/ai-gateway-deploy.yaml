@@ -22,7 +22,15 @@ spec:
         {{- include "avuruobs.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: ai-gateway
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/ai-gateway-secret.yaml") . | sha256sum }}
+        # Hash the INPUT values, not the rendered Secret: ai-gateway-secret.yaml
+        # generates admin-password/ingest-token with randAlphaNum whenever
+        # `lookup` finds nothing (first install, `helm template`, restricted
+        # RBAC, GitOps renderers that never see the live cluster) — a checksum
+        # of that render would differ from the real Secret and change on every
+        # upgrade, forcing a pointless Recreate. Hashing aiGateway's own values
+        # still rolls the pod on a real config change (provider, baseUrl,
+        # admin username, resources) without reacting to random material.
+        checksum/config: {{ .Values.aiGateway | toYaml | sha256sum }}
     spec:
       {{- with .Values.image.pullSecrets }}
       imagePullSecrets:
