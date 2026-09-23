@@ -393,3 +393,45 @@ func TestAIGatewayQual_RequestRateLimit(t *testing.T) {
 		t.Errorf("provider reached %d times past the request limit", got)
 	}
 }
+
+// Budgets are the capability the whole feature is for. Bifrost prices a request
+// from its own model catalog; gpt-4o at ~20 tokens costs on the order of 1e-4
+// USD, so a 1e-5 budget is exceeded by the first successful call. The SECOND
+// call must be refused, and still refused after the gateway restarts — the
+// embedded store, not memory, is the authority.
+func TestAIGatewayQual_BudgetBlocksAndPersists(t *testing.T) {
+	requireAIGatewayE2E(t)
+	vk := createVK(t, vkSpec{Name: "qual-budget", Budgets: []vkBudget{{MaxLimit: 0.00001, ResetDuration: "1M"}}})
+
+	if r := chat(t, vk.Value, modelChat, "budget probe one two three four five six seven eight", false); r.Status != 200 {
+		t.Fatalf("first call under budget: %d %s", r.Status, r.Body)
+	}
+	// Spend is recorded after the response; give the gateway a moment.
+	var last callResult
+	poll(t, 20*time.Second, func() error {
+		last = chat(t, vk.Value, modelChat, "budget probe again", false)
+		if last.Status != 402 {
+			return fmt.Errorf("call after limit → %d, want 402", last.Status)
+		}
+		return nil
+	})
+	t.Logf("RECORD budget exceeded → %d %s", last.Status, last.Body)
+	before := mockRequests(t)
+	if r := chat(t, vk.Value, modelChat, "still over", false); r.Status != 402 {
+		t.Errorf("third call → %d, want 402", r.Status)
+	}
+	if got := mockRequests(t) - before; got != 0 {
+		t.Errorf("provider reached %d times past the budget", got)
+	}
+
+	composeAIGateway(t, "restart", "ai-gateway")
+	waitAIGatewayReady(t)
+	r := chat(t, vk.Value, modelChat, "after restart", false)
+	if r.Status != 402 {
+		t.Errorf("after gateway restart → %d, want 402: budget state was not persisted (%s)", r.Status, r.Body)
+	}
+	// And the key itself survived the restart (it is still known, just over budget).
+	if r.Status == 401 {
+		t.Errorf("after restart the key is unknown: the config store did not persist virtual keys")
+	}
+}
