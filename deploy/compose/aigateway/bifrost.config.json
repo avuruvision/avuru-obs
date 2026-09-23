@@ -7,7 +7,7 @@
   "providers": {
     "openai": {
       "keys": [
-        { "name": "mock", "value": "env.MOCK_OPENAI_API_KEY", "models": ["gpt-4o"], "weight": 1.0 }
+        { "name": "mock", "value": "env.MOCK_OPENAI_API_KEY", "models": ["gpt-4o", "gpt-4o-mini", "text-embedding-3-small"], "weight": 1.0 }
       ],
       "network_config": {
         "base_url": "http://mockllm:8089",

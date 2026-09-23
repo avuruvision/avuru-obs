@@ -179,8 +179,10 @@ func TestCompatTraceParity(t *testing.T) {
 	}
 }
 
-// chCount runs a count() query against the compat stack's ClickHouse.
-func chCount(t *testing.T, query string) (int, error) {
+// compatChCount runs a count() query against the compat stack's ClickHouse.
+// Named apart from aigateway_helpers_test.go's chCount(t, where) int, which
+// takes a WHERE clause rather than a full query and never returns an error.
+func compatChCount(t *testing.T, query string) (int, error) {
 	t.Helper()
 	u := chURL + "/?user=avuru&password=avuru&query=" + url.QueryEscape(query)
 	resp, err := http.Get(u)
@@ -208,7 +210,7 @@ func TestCompatPromRWv2(t *testing.T) {
 		compatMetric, compatProject, compatService,
 	)
 	poll(t, 60*time.Second, func() error {
-		n, err := chCount(t, query)
+		n, err := compatChCount(t, query)
 		if err != nil {
 			return err
 		}
