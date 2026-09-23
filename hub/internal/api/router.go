@@ -490,6 +490,13 @@ func Register(serveMux *http.ServeMux, provider StoreProvider, cfg Config) {
 		mux.Handle("GET /api/v1/ai/models", a.secured(auth.RoleViewer, a.handleAIModels))
 		mux.Handle("GET /api/v1/ai/callers", a.secured(auth.RoleViewer, a.handleAICallers))
 		mux.Handle("GET /api/v1/ai/tools", a.secured(auth.RoleViewer, a.handleAITools))
+		// Collector-facing key resolution for the AI gateway's attribution
+		// processor (design/2026-09-22-ai-gateway.md). Same guard as the
+		// ingest-key validate route: the shared internal token, no session,
+		// and absent entirely when no token is configured.
+		if cfg.IngestInternalToken != "" {
+			mux.Handle("POST /internal/v1/ai/gateway-keys/resolve", handle(a.handleResolveAIGatewayKeys))
+		}
 	}
 	if active.Enabled(modules.MCP) {
 		// Not under /api/v1: MCP clients are configured with a bare server URL
