@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/avuru/avuru-obs/hub/internal/ai"
+	"github.com/avuru/avuru-obs/hub/internal/aigateway"
 	"github.com/avuru/avuru-obs/hub/internal/alerting"
 	"github.com/avuru/avuru-obs/hub/internal/auth"
 	"github.com/avuru/avuru-obs/hub/internal/collection"
@@ -121,6 +122,14 @@ type Config struct {
 	// tokens and say that is what they are reporting. Same reasoning as
 	// CostRates — there is no pricing service to ask.
 	AIConfig func() ai.Config
+	// AIGateway is the adapter for the bundled AI gateway (aiGateway.enabled).
+	// nil = the feature is off: the /api/v1/ai/workloads routes are not
+	// registered and capabilities.aiGateway is false. Wired by cmd/hub from
+	// AVURUOBS_AI_GATEWAY_URL + admin credentials (design/2026-09-22-ai-gateway.md).
+	AIGateway aigateway.Adapter
+	// AIGatewayInferenceURL is the address applications call — reported by
+	// GET /api/v1/ai/gateway so the screen can show it beside a new key.
+	AIGatewayInferenceURL string
 	// MeshScrapeJob is the Prometheus job name the gateway's control-plane
 	// scrape runs under (chart: mesh.controlPlane.jobName). The hub looks the
 	// scrape-report series up by it, so the value travels rather than being
@@ -496,6 +505,17 @@ func Register(serveMux *http.ServeMux, provider StoreProvider, cfg Config) {
 		// and absent entirely when no token is configured.
 		if cfg.IngestInternalToken != "" {
 			mux.Handle("POST /internal/v1/ai/gateway-keys/resolve", handle(a.handleResolveAIGatewayKeys))
+		}
+		// Gateway management (design/2026-09-22-ai-gateway.md): only with an
+		// adapter, i.e. aiGateway.enabled. Writes are PROJECT admin — the
+		// handler's project(r, RoleAdmin) — so the entry floor here is the
+		// role the identity must hold somewhere, not global admin.
+		if cfg.AIGateway != nil {
+			mux.Handle("GET /api/v1/ai/gateway", a.secured(auth.RoleViewer, a.handleAIGatewayStatus))
+			mux.Handle("GET /api/v1/ai/workloads", a.secured(auth.RoleViewer, a.handleListAIWorkloads))
+			mux.Handle("POST /api/v1/ai/workloads", a.secured(auth.RoleAdmin, a.handleCreateAIWorkload))
+			mux.Handle("PUT /api/v1/ai/workloads/{id}", a.secured(auth.RoleAdmin, a.handleUpdateAIWorkload))
+			mux.Handle("DELETE /api/v1/ai/workloads/{id}", a.secured(auth.RoleAdmin, a.handleDeleteAIWorkload))
 		}
 	}
 	if active.Enabled(modules.MCP) {
