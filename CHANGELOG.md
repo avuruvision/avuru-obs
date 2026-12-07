@@ -11,6 +11,26 @@ When a release is cut, that block is renamed to the version with its date.
 
 ## [Unreleased]
 
+### Security
+
+- **The gateway's OTLP receivers no longer accept a decompression bomb before
+  authentication.** GHSA-vf52-ppm4-c35w (HIGH) lets an unauthenticated client
+  exhaust the gateway's memory with a small zstd-compressed request to the
+  OTLP gRPC or HTTP receiver. The fix lives in the receivers' own code
+  (`configgrpc` / `confighttp` v1.71.0), so no dependency pin could close it;
+  the gateway and the node agent both move to the OpenTelemetry Collector
+  0.166.0 line. That line also brings gRPC, `x/crypto`, `x/net`, `x/text` and
+  Thrift above every advisory the previous pins answered, so neither build
+  needs a dependency floor any more. The ClickHouse write contract is unchanged:
+  the exporter's insert statements are identical between the two lines, and no
+  migration runs.
+- **The hub image clears two HIGH findings.** `go-jose` moves to v4.1.6
+  (CVE-2026-116587, a denial of service) and `x/net` to
+  v0.63.0 (CVE-2026-78661).
+- **The collector builds use Go 1.27**, the toolchain the hub already used.
+  The Go 1.25 builder they ran on carried four standard-library advisories
+  (`crypto/x509`, `crypto/tls`, `net/http`).
+
 ## [0.20.0] — 2026-09-23
 
 ### Added

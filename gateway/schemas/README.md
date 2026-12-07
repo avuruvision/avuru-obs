@@ -21,7 +21,7 @@ See the M2 design spec: `docs/superpowers/specs/2026-06-15-m2-deployable-otlp-ba
   so per-deployment retention is a Helm value, not a schema edit.
 - **The exporter owns the column contract**: `otel_traces`/`otel_logs` columns
   are frozen verbatim from the pinned `clickhouseexporter` (currently
-  **0.154.0**, see `agent_docs/tech_stack.md`), captured via a
+  **0.166.0**, see `agent_docs/tech_stack.md`), captured via a
   `create_schema: true` run + `SHOW CREATE TABLE` on a scratch ClickHouse.
   Avuru-specific columns (e.g. `Tenant`) must use `DEFAULT`/`MATERIALIZED`
   so the exporter's explicit-column INSERT keeps working.
@@ -29,3 +29,12 @@ See the M2 design spec: `docs/superpowers/specs/2026-06-15-m2-deployable-otlp-ba
   procedure, diffs the generated DDL against these migrations, and adds a
   migration for any new columns. Integration tests (`hub` testcontainers) and
   e2e fail loudly on drift.
+- **0.154.0 → 0.166.0 (2026-12-07)**: no migration. Every `*_insert.sql`
+  template of the exporter is byte-identical between the two releases, so the
+  column list it writes is unchanged. Its `*_table.sql` templates did move
+  (ZSTD(1) → ZSTD(3), an `EventName` bloom index on logs, `DateTime` and
+  `LowCardinality` on metrics), but those only apply with `create_schema: true`
+  and the gateway runs with `create_schema: false` against these migrations.
+  One behaviour change to know: with `create_schema: false` the exporter now
+  connects straight to the configured database instead of `default`, so that
+  database must exist before the gateway starts — `hub migrate` creates it.

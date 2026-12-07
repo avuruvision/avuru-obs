@@ -51,8 +51,8 @@ updates:
         patterns: ["*"]
     ignore:
       # The gateway modules are compiled into the OCB-built collector binary and
-      # must stay on the exact line gateway/ocb-manifest.yaml pins (0.154.0 /
-      # v1.60.0). Letting dependabot float them would either fail the OCB build
+      # must stay on the exact line gateway/ocb-manifest.yaml pins (0.166.0 /
+      # v1.72.0). Letting dependabot float them would either fail the OCB build
       # or link a mismatched collector API. The collector upgrade is a
       # deliberate change that re-verifies ClickHouse DDL parity.
       - dependency-name: "go.opentelemetry.io/collector*"
@@ -121,7 +121,7 @@ updates:
 
   # The gateway image builds the OCB distro, and its Go line is not free to
   # move on its own: the three in-repo modules compiled into that binary
-  # (sentryreceiver, avuruingestauth, tenantfromauth) declare `go 1.25.0` to
+  # (sentryreceiver, avuruingestauth, tenantfromauth) declare `go 1.26.0` to
   # match the collector line ocb-manifest.yaml pins, and the go-modules ignore
   # above holds them there on purpose. Bumping the base image alone would build
   # the distro on a toolchain its own modules do not declare. Both move

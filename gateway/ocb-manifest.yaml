@@ -1,6 +1,6 @@
 # OpenTelemetry Collector Builder (OCB) manifest for the Avuru gateway —
 # a MINIMAL distro: only the components we actually use. Versions are pinned
-# together with agent_docs/tech_stack.md (collector 0.154.0 line); a collector
+# together with agent_docs/tech_stack.md (collector 0.166.0 line); a collector
 # upgrade is a deliberate MR that re-runs the ClickHouse DDL contract freeze
 # (gateway/schemas/README.md). Build: gateway/Dockerfile (`make gateway-image`).
 dist:
@@ -10,7 +10,7 @@ dist:
   version: 0.1.0
 
 receivers:
-  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v0.154.0
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v0.166.0
   # Sentry-protocol ingest (error-tracking module): accepts Sentry SDK
   # envelopes and emits OTel log records the hub derives issues from. Built
   # from the in-repo module via the replaces entry below.
@@ -19,12 +19,12 @@ receivers:
   # binary always carries these; only chart-rendered config wires a listener
   # (each behind its gateway.receivers.* flag, default off). Jaeger's UDP
   # thrift protocols stay unconfigured — no auth hook, deprecated agent.
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/jaegerreceiver v0.154.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/zipkinreceiver v0.154.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/jaegerreceiver v0.166.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/zipkinreceiver v0.166.0
   # Remote-Write v2 ONLY at this line: v1 payloads get HTTP 415; senders need
   # Prometheus >= 3.8.0 with protobuf_message io.prometheus.write.v2.Request.
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/prometheusremotewritereceiver v0.154.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/lokireceiver v0.154.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/prometheusremotewritereceiver v0.166.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/lokireceiver v0.166.0
   # Mesh control-plane scrape (design/2026-08-25-mesh-surfaces.md): istiod
   # publishes Prometheus metrics on :15014, and this is the only place in the
   # product that can scrape it CORRECTLY. The sensor's prometheus receiver runs
@@ -37,19 +37,19 @@ receivers:
   # The alternative, a dedicated single-replica scraper Deployment, trades that
   # weight for another workload, ServiceAccount and failure mode; one receiver
   # in a collector that already exists is the cheaper of the two.
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/prometheusreceiver v0.154.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/prometheusreceiver v0.166.0
 
 processors:
-  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.154.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/k8sattributesprocessor v0.154.0
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.166.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/k8sattributesprocessor v1.5.0
   # resource/tenant: stamps avuru.tenant per environment (gateway.tenant in
   # the chart) — the ingest half of the per-project model.
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.154.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.166.0
   # transform/tenant: maps k8s.namespace.name -> avuru.tenant
   # (gateway.tenantByNamespace in the chart) so one shared-cluster install can
   # split environments into projects; resource/tenant stays the static
   # fallback for unmatched telemetry.
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v0.154.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v0.166.0
   # tenantfromauth: in enforce mode, overwrites avuru.tenant from the ingest
   # key's validated project (attached by the avuruingestauth extension). MUST be
   # placed before batch in the pipeline — batch discards the request context.
@@ -58,18 +58,18 @@ processors:
   # tailsamplingprocessor added when the sampling knob ships (post-v0.1 default is 100% ingest)
 
 exporters:
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/clickhouseexporter v0.154.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/clickhouseexporter v0.166.0
   # Dual-write forwarding during migrations (gateway.forward.* in the chart,
   # default off): OTLP in both transports (grpc + http for HTTP-only egress)
   # and Kafka. Forward exporters are always rendered with a sending queue so a
   # dead legacy target can never backpressure the ClickHouse path.
-  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.154.0
-  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.154.0
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/kafkaexporter v0.154.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.166.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.166.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/kafkaexporter v0.166.0
 
 extensions:
   # healthcheck lives in contrib (no core equivalent).
-  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension v0.154.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension v0.166.0
   # avuruingestauth: per-project ingest-key server authenticator (auth Plan C).
   # In-repo module; validates keys against the hub and — in enforce mode —
   # attaches the key's project as auth data for tenantfromauth. Built from the
@@ -87,34 +87,12 @@ replaces:
   # Dockerfile copies it to /src/avuruingestauth so ../avuruingestauth resolves.
   - github.com/avuru/avuru-obs/gateway/avuruingestauth => ../avuruingestauth
   - github.com/avuru/avuru-obs/gateway/tenantfromauth => ../tenantfromauth
-  # Security floor: GHSA-hrxh-6v49-42gf (HIGH — gRPC-Go xDS RBAC / HTTP/2), then
-  # CVE-2026-84304 from 2026-09-02, and since 2026-09-09 CVE-2026-84445 (HIGH —
-  # gRPC-Go xDS servers, DoS via crash), which lands on v1.83.1 — the version
-  # this floor used to pin. A floor is not a fact, it is a claim with a date on
-  # it, and this is the third date: the collector 0.154.0 line resolves v1.81.1,
-  # and each advisory since has overtaken the pin that answered the last one.
-  # The fix for the current one is v1.83.2. Drop this when a collector bump
-  # carries v1.83.2+ on its own (revisit on the next OCB bump).
-  - google.golang.org/grpc => google.golang.org/grpc v1.83.2
-  # Security floor: CVE-2026-56852 (HIGH — golang.org/x/text norm.Iter infinite
-  # loop on crafted input). The collector 0.154.0 line resolves golang.org/x/text
-  # to v0.37.0, which the image scan fails on; pin the fixed v0.39.0. Drop this
-  # when a collector bump carries v0.39.0+ on its own (revisit on the next OCB bump).
-  - golang.org/x/text => golang.org/x/text v0.39.0
-  # Security floor: CVE-2026-56854 (CRITICAL — golang.org/x/crypto/ssh
-  # authentication bypass, source-address restrictions not enforced). The
-  # collector 0.154.0 line resolves golang.org/x/crypto to v0.53.0, which the
-  # image scan fails on; pin the fixed v0.55.0. This distro exposes no SSH
-  # surface, so the pin closes a supply-chain finding rather than a reachable
-  # hole — but an unfixable CRITICAL in the image is not something to carry.
-  # Drop this when a collector bump carries v0.55.0+ on its own (revisit on the
-  # next OCB bump).
-  - golang.org/x/crypto => golang.org/x/crypto v0.55.0
-  # Security floor: CVE-2026-43871 (HIGH — Apache Thrift, denial of service via
-  # an infinite loop). It arrives through jaegerreceiver, which carries the
-  # thrift protocols; the 0.154.0 line resolves a v0.23.1 pseudo-version and the
-  # fix is v0.24.0. That receiver is compiled in whether or not the chart wires a
-  # listener (design/2026-07-27-wider-ingest-compat.md), so the finding sits in
-  # every gateway image regardless of configuration. Drop on the first collector
-  # line that resolves v0.24.0+ by itself.
-  - github.com/apache/thrift => github.com/apache/thrift v0.24.0
+  # No dependency floors at the 0.166.0 line. It resolves on its own
+  # google.golang.org/grpc v1.85.0, golang.org/x/crypto v0.59.0, x/net v0.63.0,
+  # x/text v0.44.0, github.com/apache/thrift v0.25.0, and configgrpc /
+  # confighttp v1.72.0 — the fix for GHSA-vf52-ppm4-c35w (HIGH, pre-auth memory
+  # exhaustion through the zstd decoder of the OTLP gRPC and HTTP receivers),
+  # which no floor could have closed: it is the receivers' own code. The pins
+  # the 0.154.0 line needed (grpc, x/text, x/crypto, thrift) would now be
+  # DOWNGRADES, so they are gone. When an advisory overtakes this line, its
+  # floor goes back here with the advisory id and the date.
