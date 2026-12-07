@@ -41,6 +41,25 @@ When a release is cut, that block is renamed to the version with its date.
   off renders byte-identically. Registration, keys and policies follow in the
   next part. See `design/2026-09-22-ai-gateway.md`.
 
+- **AI gateway — registration and governance (part 2 of 3).** A project
+  administrator can register applications, agents and runners, give each one
+  its own gateway key, and set the model allowlist, monthly budget and
+  per-minute limits the gateway enforces before a request reaches a provider.
+  It is done from `/api/v1/ai/workloads` or from the Workloads and Access &
+  budgets tabs, which appear on the AI screen only when the gateway is
+  configured. A key is shown once, expires, and can be revoked or rotated.
+  Rotation still delivers the new key if revoking the old one fails, and says
+  the old key is still active. Every route needs a grant on that project, so
+  two projects cannot read, charge or manage each other's workloads, and a
+  forged tenant header is refused as everywhere else. Creating a key is a
+  two-step operation: a pending key left by an interrupted create is revoked
+  upstream on the next create, never adopted. A gateway failure comes back as
+  a 502 carrying the gateway's own message. Spend on the Access tab is read
+  from the gateway's accounting and can trail its enforcement by a few
+  seconds; it is labelled apart from the estimate the Usage tab derives from
+  declared rates. Usage correlation, the RTK exporter and the Efficiency view
+  follow in the last part.
+
 ### Changed
 
 - **Log panels scroll inside their own box.** A panel no longer grows the page
