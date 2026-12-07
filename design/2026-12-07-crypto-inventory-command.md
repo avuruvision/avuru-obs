@@ -101,7 +101,7 @@ type Runner interface {
 
 | Resource | API group | What is taken |
 |---|---|---|
-| `Certificate` | `cert-manager.io/v1` | `spec.privateKey.algorithm` and `.size` (RSA 2048 when unset, the cert-manager default), `spec.dnsNames`, `spec.commonName`, `spec.issuerRef`, `spec.secretName`, `spec.usages`, `status.notAfter`, `status.renewalTime`, the Ready condition |
+| `Certificate` | `cert-manager.io/v1` | `spec.privateKey.algorithm` and `.size` (when unset, the cert-manager defaults: RSA, 2048 bits, or 256 bits for ECDSA; the line says the value is a default), `spec.dnsNames`, `spec.commonName`, `spec.issuerRef`, `spec.secretName`, `status.notAfter`, the Ready condition (a `Certificate` that is not Ready is flagged in the note) |
 | `Ingress` | `networking.k8s.io/v1` | `spec.tls[].hosts`, `spec.tls[].secretName`; rules without a TLS block are listed as plaintext entry points |
 | `Gateway` | `gateway.networking.k8s.io/v1` | per listener: protocol, hostname, `tls.mode`, `tls.certificateRefs` |
 | `Gateway` | `networking.istio.io` | per server: hosts, `tls.mode`, `tls.minProtocolVersion`, `tls.maxProtocolVersion`, `tls.cipherSuites`, `tls.credentialName` |
@@ -116,12 +116,18 @@ A resource whose API is absent from the cluster is skipped and named in the
 footer. A resource the user may not list is reported the same way with the
 reason `forbidden`. Neither fails the command.
 
-The field paths were confirmed on 2026-12-07: objects carrying every field
-above were created under `kubectl apply --validate=strict` against the
-published cert-manager, Gateway API and Istio definitions, and the command was
-run against that cluster. `tls.maxProtocolVersion` is reported in the note
-column, not as a field of its own. A `DestinationRule` with no `tls` block is
-read and not listed: it says nothing about cryptography.
+The `spec` paths were confirmed on 2026-12-07: objects carrying them were
+created under `kubectl apply --validate=strict` against the published
+cert-manager, Gateway API and Istio definitions, and the command was run
+against that cluster. The two `status` paths (`status.notAfter` and the Ready
+condition) are written by the cert-manager controller, which was not running
+there: they were checked against the published `Certificate` definition and
+are covered by fixtures, not yet by a live run.
+
+`tls.maxProtocolVersion` is reported in the note, not as a field of its own. A
+`DestinationRule` with no `tls` block is read and not listed: it says nothing
+about cryptography. `spec.usages` and `status.renewalTime` were in the first
+draft of this table and are not read: no output field carries them.
 
 ### Rights
 
@@ -144,11 +150,16 @@ bytes, apart from the generation time in the CBOM metadata.
 Table output ends with a fixed footer:
 
 ```
-Inspected: <counts per resource>   Skipped: <resource: reason, ...>
-Not inspected by this command: Secrets, the control plane's certificates,
-SSH, IPsec, traffic outside the objects above, and what is negotiated on the
-wire. This is a list of what the cluster declares. It is not an assessment.
+Inspected: <count and resource, ...>
+Skipped: <resource (reason), ...>
+Not inspected by this command: Secrets, the control plane's certificates, SSH,
+IPsec, traffic outside the objects listed under inspected, and what is
+negotiated on the wire. This is a list of what the cluster declares. It is not
+an assessment.
 ```
+
+The JSON and CBOM outputs carry the same three lists, so the limits travel
+with the data. The table has no column for the note; CSV, JSON and CBOM do.
 
 The CycloneDX output is a CBOM in CycloneDX 1.6 JSON, pinned by a golden file:
 
@@ -215,6 +226,9 @@ seam changes.
   clear message and exit code 1).
 - Golden files for table, CSV, JSON and CBOM from one fixture set; a test that
   runs the command twice and compares bytes.
+- The cases the fixture set does not carry have inline tests: a `Certificate`
+  that is not Ready, a declared maximum TLS version, passthrough, a TLS block
+  that names no Secret, a certificate reference into another namespace.
 - CI validates the golden CBOM against the published CycloneDX 1.6 schema
   with `tools/cbom-validate/validate.py`, as a tool step, not a module
   dependency. The same script passed on the output of a real cluster run.
