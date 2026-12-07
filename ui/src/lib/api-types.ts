@@ -1738,6 +1738,10 @@ export interface CreateAIGatewayKeyRequest {
 export interface CreatedAIGatewayKey extends AIGatewayKey {
   key: string; // shown once
   policy: AIPolicy;
+  // Rotate only: false means the gateway refused to revoke the OLD key, so it
+  // is still live; `warning` carries the gateway's message.
+  oldKeyRevoked?: boolean;
+  warning?: string;
 }
 
 export interface AIKeyUsage {
