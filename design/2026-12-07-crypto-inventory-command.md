@@ -64,10 +64,16 @@ avuruobs crypto inventory [--context NAME] [-n NAMESPACE | -A]
 
 `-A` (all namespaces) is the default. The global `-o` flag gains `csv` and
 `cyclonedx` for this command only. Exit codes follow the client's convention:
-0 on success, 1 when the command failed. `--fail-on` is accepted where the
-existing predicate grammar (`clients/cli/internal/output`) can express the
-condition over a row field; this is checked during implementation, and the
-flag is rejected with a clear message if it cannot.
+0 on success, 1 when the command failed, 2 when `--fail-on` matched. The
+existing predicate grammar (`clients/cli/internal/output`) works over every
+field of a row, for example `--fail-on 'role=plaintext-endpoint'`. One trap is
+documented with the command: `key_size` is a plain number, and an
+elliptic-curve key is a few hundred bits by design, so a size threshold meant
+for RSA trips on every ECDSA key.
+
+`--mesh-root-namespace` (default `istio-system`) names where a
+`PeerAuthentication` is mesh-wide, and where an Istio gateway's credential is
+looked up when its own namespace has no matching `Certificate`.
 
 ### How it reads the cluster
 
@@ -110,9 +116,12 @@ A resource whose API is absent from the cluster is skipped and named in the
 footer. A resource the user may not list is reported the same way with the
 reason `forbidden`. Neither fails the command.
 
-The exact field paths are confirmed against each API's reference during
-implementation; a path that differs from this table is corrected here in the
-same pull request.
+The field paths were confirmed on 2026-12-07: objects carrying every field
+above were created under `kubectl apply --validate=strict` against the
+published cert-manager, Gateway API and Istio definitions, and the command was
+run against that cluster. `tls.maxProtocolVersion` is reported in the note
+column, not as a field of its own. A `DestinationRule` with no `tls` block is
+read and not listed: it says nothing about cryptography.
 
 ### Rights
 
@@ -141,25 +150,36 @@ SSH, IPsec, traffic outside the objects above, and what is negotiated on the
 wire. This is a list of what the cluster declares. It is not an assessment.
 ```
 
-The CycloneDX output is a CBOM in CycloneDX 1.6 JSON: one
-`cryptographic-asset` component per certificate, per algorithm and per declared
-protocol configuration, with dependencies from each endpoint to the assets it
-uses. The mapping from row fields to `cryptoProperties` is fixed in a table in
-the implementation plan and pinned by a golden file.
+The CycloneDX output is a CBOM in CycloneDX 1.6 JSON, pinned by a golden file:
+
+| Inventory line | In the CBOM |
+|---|---|
+| certificate | a `cryptographic-asset` with `assetType: certificate` (subject, issuer, `notValidAfter`), depending on its algorithm |
+| a certificate's key | one `assetType: algorithm` component per distinct algorithm and size. RSA is filed under the `pke` primitive, ECDSA and Ed25519 under `signature`, anything else under `unknown` |
+| TLS endpoint, mesh policy, client TLS policy | `assetType: protocol`, type `tls`, with the declared minimum version and cipher suites; an endpoint depends on its certificate when one was joined |
+| plaintext endpoint | a document-level property, `avuruobs:plaintext-endpoint`. It is the absence of an asset, so it cannot be a component, and it must not be dropped |
+| skipped resources, what is never inspected | document-level properties `avuruobs:skipped` and `avuruobs:not-inspected` |
+
+Fields CycloneDX has no slot for (namespace, hosts, mode, the declaring
+object) travel as component properties under the `avuruobs:` prefix. The
+serial number is derived from the content, so only the timestamp changes
+between two runs over the same cluster state.
 
 ### Layout
 
 ```
 clients/cli/internal/cryptoinv/
-  runner.go        Runner interface, the kubectl implementation
-  collect.go       one function per resource: JSON in, []Item out
-  join.go          endpoint-to-certificate join
   item.go          Item, the role constants, sorting
-  render_table.go  table and footer
-  render_csv.go
-  render_cbom.go
+  runner.go        Runner interface, the kubectl implementation
+  collect.go       the list of sources, skip-or-stop, orchestration
+  parse_k8s.go     Certificate, Ingress, Gateway API: JSON in, []Item out
+  parse_istio.go   Istio Gateway, PeerAuthentication, DestinationRule
+  join.go          endpoint-to-certificate join
+  render.go        table and footer, CSV, JSON
+  cbom.go          CycloneDX 1.6 CBOM
   testdata/        one JSON fixture per resource, golden outputs
 clients/cli/cmd/avuruobs/crypto.go   flag parsing, wiring
+tools/cbom-validate/validate.py      schema check used by CI
 ```
 
 Each file stays under the repository's 300-line guideline.
@@ -195,11 +215,16 @@ seam changes.
   clear message and exit code 1).
 - Golden files for table, CSV, JSON and CBOM from one fixture set; a test that
   runs the command twice and compares bytes.
-- CI validates the golden CBOM against the CycloneDX 1.6 schema with the
-  CycloneDX command-line validator, as a tool step, not a module dependency.
+- CI validates the golden CBOM against the published CycloneDX 1.6 schema
+  with `tools/cbom-validate/validate.py`, as a tool step, not a module
+  dependency. The same script passed on the output of a real cluster run.
 - A test asserts that no `kubectl` invocation names `secrets`.
-- One manual run against a kind cluster with cert-manager and an Ingress, and
-  one against the staging mesh, recorded in the pull request.
+- One manual run against a kind cluster carrying the cert-manager, Gateway API
+  and Istio definitions (done 2026-12-07: a bare cluster skips five resources
+  and succeeds; with the objects, 16 lines, joins correct, gate exits 2). A run
+  against the staging mesh is still to do.
+- An end-to-end test drives the built command through a scripted `kubectl`, so
+  the child process, the flags and the exit codes are covered without a cluster.
 
 ## Roadmap
 

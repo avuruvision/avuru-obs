@@ -441,11 +441,11 @@ toward the 2027-01-19 launch are in
 
 | Item | State |
 |---|---|
-| The README names the current release, and `make check` fails when it does not | planned |
-| The node agent's privileges are listed in the chart README and pinned by a render test | planned |
-| The demo and anonymous identities cannot create a personal API token | planned |
-| `avuruobs crypto inventory`: the certificates, key algorithms and TLS settings a cluster declares, from the user's own kubeconfig, as a table, CSV, JSON or CycloneDX CBOM ([AEP](design/2026-12-07-crypto-inventory-command.md)) | planned |
-| CLI release binaries are signed like the images | planned |
+| The README names the current release, and `make check` fails when it does not | in review |
+| The node agent's privileges are listed in the chart README and pinned by a render test | in review |
+| The demo and anonymous identities cannot create a personal API token | in review |
+| `avuruobs crypto inventory`: the certificates, key algorithms and TLS settings a cluster declares, from the user's own kubeconfig, as a table, CSV, JSON or CycloneDX CBOM ([AEP](design/2026-12-07-crypto-inventory-command.md)) | in review |
+| CLI release binaries are signed like the images | in review |
 
 Tracked in the same plan and not tied to this release: the public demo and its
 tour, the quickstart tested on k3s and arm64, footprint numbers measured on a
