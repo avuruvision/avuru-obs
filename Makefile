@@ -23,8 +23,11 @@ version-set:
 	@# README tells readers to curl that file straight off main. Snapshots are
 	@# therefore skipped: a v0.9 tag does not exist until v0.9.0 ships.
 	@case "$(V)" in *SNAPSHOT*) : ;; *) perl -i -pe 's/AVURUOBS_VERSION:-v[0-9]+\.[0-9]+/AVURUOBS_VERSION:-v$(shell echo $(V) | cut -d. -f1-2)/g' deploy/compose/docker-compose.release.yaml ;; esac
+	@# The README names the latest RELEASE, so a snapshot leaves it alone.
+	@# tools/check-readme-version.sh (in `make check`) fails when it lags the changelog.
+	@case "$(V)" in *SNAPSHOT*) : ;; *) perl -i -pe 's/^> \*\*v[0-9]+\.[0-9]+\.[0-9]+\*\* released [0-9]{4}-[0-9]{2}-[0-9]{2}/> **v$(V)** released $(shell date +%F)/' README.md ;; esac
 	@$(MAKE) --no-print-directory sync-hub-chart
-	@echo "version set to $(V) (VERSION, ui/package.json, Chart.yaml, hub chart copy)"
+	@echo "version set to $(V) (VERSION, ui/package.json, Chart.yaml, README status line on a release, hub chart copy)"
 
 # Sync the sensor-relevant chart files into the hub so the collection applier
 # can render them via go:embed — which cannot reach outside the hub module,
@@ -74,6 +77,7 @@ SENSOR_MODULES := tdp-estimator
 CLIENTS := cli grafana-datasource
 
 check:
+	@tools/check-readme-version.sh
 	cd hub && go build ./... && go test -race ./...
 	@for m in $(GATEWAY_MODULES); do \
 		echo "== gateway/$$m"; \
