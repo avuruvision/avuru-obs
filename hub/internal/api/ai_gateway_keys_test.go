@@ -101,7 +101,7 @@ func TestAIGatewayKeyReconcilePendingRows(t *testing.T) {
 	mux, c := aiGatewayMux(t, fake, gw)
 	seedWorkload(fake, "payments", "wl1")
 	now := time.Now()
-	// p-lost: pending, upstream twin EXISTS (the response was lost) → becomes active.
+	// p-lost: pending, upstream twin EXISTS (secret never delivered) → twin revoked, row revoked.
 	// p-gone: pending, no twin → tombstoned (revoked), never minted.
 	fake.AIGatewayKeys = map[string]storage.AIGatewayKey{
 		"p-lost": {ID: "p-lost", Project: "payments", WorkloadID: "wl1", Name: "lost", UpstreamName: "avuru:payments:wl1:p-lost", State: storage.AIGatewayKeyPending, CreatedAt: now, UpdatedAt: now},
@@ -113,8 +113,20 @@ func TestAIGatewayKeyReconcilePendingRows(t *testing.T) {
 	if w.Code != 201 {
 		t.Fatalf("create after reconcile: %d %s", w.Code, w.Body)
 	}
-	if r := fake.AIGatewayKeys["p-lost"]; r.State != storage.AIGatewayKeyActive || r.UpstreamID != "vk-lost" {
-		t.Errorf("p-lost = %+v, want active with vk-lost", r)
+	if r := fake.AIGatewayKeys["p-lost"]; r.State != storage.AIGatewayKeyRevoked || r.UpstreamID != "vk-lost" {
+		t.Errorf("p-lost = %+v, want revoked, keeping vk-lost", r)
+	}
+	if gw.Keys["vk-lost"].Active {
+		t.Error("twin of p-lost must be revoked upstream")
+	}
+	var fresh int
+	for _, k := range gw.Keys {
+		if k.Active {
+			fresh++
+		}
+	}
+	if fresh != 1 {
+		t.Errorf("active upstream keys = %d, want 1 (the fresh mint)", fresh)
 	}
 	if r := fake.AIGatewayKeys["p-gone"]; r.State != storage.AIGatewayKeyRevoked {
 		t.Errorf("p-gone = %+v, want revoked", r)
@@ -157,9 +169,12 @@ func TestAIGatewayKeyRevokeAndRotate(t *testing.T) {
 		t.Errorf("old row must stay, revoked, with its upstream id (attribution): %+v", fake.AIGatewayKeys[first.ID])
 	}
 
-	// Revoke the new one; the staging viewer cannot touch either.
-	if w := aiDo(mux, "DELETE", "/api/v1/ai/workloads/wl1/keys/"+second.ID, c["sviewer"], "staging", ""); w.Code != 403 && w.Code != 404 {
-		t.Fatalf("cross-project revoke: %d", w.Code)
+	// Revoke the new one; an admin of ANOTHER project cannot see it (404, not 403).
+	if w := aiDo(mux, "DELETE", "/api/v1/ai/workloads/wl1/keys/"+second.ID, c["sadmin"], "staging", ""); w.Code != 404 {
+		t.Fatalf("cross-project revoke: %d, want 404", w.Code)
+	}
+	if !gw.Keys["vk-2"].Active || fake.AIGatewayKeys[second.ID].State != storage.AIGatewayKeyActive {
+		t.Fatal("cross-project revoke touched the key")
 	}
 	if w := aiDo(mux, "DELETE", "/api/v1/ai/workloads/wl1/keys/"+second.ID, c["padmin"], "payments", ""); w.Code != 204 {
 		t.Fatalf("revoke: %d %s", w.Code, w.Body)
@@ -181,5 +196,63 @@ func TestAIGatewayKeyRevokeAndRotate(t *testing.T) {
 	// precisely instead: the FULL secret must never appear in the list.
 	if strings.Count(w.Body.String(), `"state":"revoked"`) != 2 || strings.Contains(w.Body.String(), first.Key) || strings.Contains(w.Body.String(), second.Key) {
 		t.Fatalf("list after revoke: %s", w.Body)
+	}
+}
+
+func TestAIGatewayKeyReconcileTwinRevokeFailureIs502(t *testing.T) {
+	fake := &storagetest.Fake{}
+	gw := aigateway.NewFake()
+	mux, c := aiGatewayMux(t, fake, gw)
+	seedWorkload(fake, "payments", "wl1")
+	now := time.Now()
+	fake.AIGatewayKeys = map[string]storage.AIGatewayKey{
+		"p-lost": {ID: "p-lost", Project: "payments", WorkloadID: "wl1", Name: "lost", UpstreamName: "avuru:payments:wl1:p-lost", State: storage.AIGatewayKeyPending, CreatedAt: now, UpdatedAt: now},
+	}
+	gw.Seed("vk-lost", "avuru:payments:wl1:p-lost", true)
+	gw.RevokeErr = map[string]error{"vk-lost": &aigateway.UpstreamError{Status: 500, Body: "revoke exploded"}}
+
+	w := aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys", c["padmin"], "payments", `{"name":"new"}`)
+	if w.Code != 502 || !strings.Contains(w.Body.String(), "revoke exploded") {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+	if r := fake.AIGatewayKeys["p-lost"]; r.State != storage.AIGatewayKeyPending {
+		t.Errorf("p-lost = %+v, want still pending", r)
+	}
+	if len(gw.Keys) != 1 || len(fake.AIGatewayKeys) != 1 {
+		t.Errorf("a key was minted: upstream=%d rows=%d", len(gw.Keys), len(fake.AIGatewayKeys))
+	}
+}
+
+func TestAIGatewayKeyRotateOldRevokeFailureStillDeliversNewSecret(t *testing.T) {
+	fake := &storagetest.Fake{}
+	gw := aigateway.NewFake()
+	mux, c := aiGatewayMux(t, fake, gw)
+	seedWorkload(fake, "payments", "wl1")
+	w := aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys", c["padmin"], "payments", `{"name":"prod"}`)
+	var first keyResp
+	_ = json.Unmarshal(w.Body.Bytes(), &first)
+	gw.RevokeErr = map[string]error{"vk-1": &aigateway.UpstreamError{Status: 500, Body: "cannot revoke"}}
+
+	w = aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys/"+first.ID+"/rotate", c["padmin"], "payments", "")
+	if w.Code != 201 {
+		t.Fatalf("rotate: %d %s", w.Code, w.Body)
+	}
+	var out struct {
+		keyResp
+		OldKeyRevoked *bool  `json:"oldKeyRevoked"`
+		Warning       string `json:"warning"`
+	}
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	if out.Key == "" || out.State != "active" || out.OldKeyRevoked == nil || *out.OldKeyRevoked || !strings.Contains(out.Warning, "cannot revoke") {
+		t.Fatalf("rotate body = %s", w.Body)
+	}
+	if fake.AIGatewayKeys[first.ID].State != storage.AIGatewayKeyActive {
+		t.Errorf("old row = %+v, want still active so it can be revoked again", fake.AIGatewayKeys[first.ID])
+	}
+	// Full success reports oldKeyRevoked true and no warning.
+	gw.RevokeErr = nil
+	w = aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys/"+first.ID+"/rotate", c["padmin"], "payments", "")
+	if w.Code != 201 || !strings.Contains(w.Body.String(), `"oldKeyRevoked":true`) || strings.Contains(w.Body.String(), "warning") {
+		t.Fatalf("rotate ok: %d %s", w.Code, w.Body)
 	}
 }

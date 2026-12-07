@@ -20,6 +20,7 @@ import (
 //	padmin  — admin on payments (a PROJECT admin, not a global one)
 //	pviewer — viewer on payments
 //	sviewer — viewer on staging
+//	sadmin — admin on staging
 //
 // and returns their session cookies by name.
 func aiGatewayMux(t *testing.T, fake *storagetest.Fake, gw aigateway.Adapter) (*http.ServeMux, map[string]*http.Cookie) {
@@ -36,6 +37,7 @@ func aiGatewayMux(t *testing.T, fake *storagetest.Fake, gw aigateway.Adapter) (*
 		role      auth.Role
 	}{
 		{"padmin", "payments", auth.RoleAdmin}, {"pviewer", "payments", auth.RoleViewer}, {"sviewer", "staging", auth.RoleViewer},
+		{"sadmin", "staging", auth.RoleAdmin},
 	} {
 		_ = fake.SaveAuthUser(context.Background(), storage.AuthUser{ID: u.id, Email: u.id + "@x.io", Name: u.id, PasswordHash: h, Origin: "local"})
 		_ = fake.ReplaceAuthGrants(context.Background(), u.id, []storage.AuthGrant{{UserID: u.id, Scope: u.scope, Role: string(u.role)}})
