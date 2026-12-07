@@ -1619,4 +1619,13 @@ cfg="$(render --set aiGateway.enabled=true --set modules.ai.enabled=true --set a
 grep -q '"value":"env.AVURUOBS_AI_PROVIDER_OPENAI_KEY"' <<<"$cfg" || fail "provider key must be an env. reference"
 ok "providers via Secret + env"
 
+echo "== AI gateway: hub receives management env only when on"
+out="$(render -s templates/hub-deploy.yaml)"
+grep -q 'AVURUOBS_AI_GATEWAY_URL' <<<"$out" && fail "hub AI-gateway env rendered without opt-in"
+out="$(render --set aiGateway.enabled=true --set modules.ai.enabled=true --set aiGateway.providers.openai.existingSecret=s -s templates/hub-deploy.yaml)"
+grep -q 'value: http://test-avuruobs-ai-gateway:8080' <<<"$out" || fail "hub AVURUOBS_AI_GATEWAY_URL"
+grep -q 'AVURUOBS_AI_GATEWAY_PROVIDERS' <<<"$out" || fail "hub providers env"
+grep -q 'key: admin-password' <<<"$out" || fail "hub admin password ref"
+ok "hub env"
+
 echo "ALL TEMPLATE ASSERTIONS PASSED"

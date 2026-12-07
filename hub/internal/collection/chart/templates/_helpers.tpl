@@ -662,3 +662,27 @@ http://{{ include "avuruobs.fullname" . }}-hub:80/internal/v1/ai/gateway-keys/re
 {{ trimSuffix "/" .Values.hub.external.url }}/internal/v1/ai/gateway-keys/resolve
 {{- end -}}
 {{- end -}}
+
+{{/* Hub side of the AI gateway: where to manage it, how to authenticate, what
+     address to show applications, and which providers the chart configured
+     (a model allowlist fans out over them). Only with aiGateway.enabled. */}}
+{{- define "avuruobs.aiGatewayHubEnv" -}}
+{{- if include "avuruobs.aiGatewayEnabled" . }}
+- name: AVURUOBS_AI_GATEWAY_URL
+  value: http://{{ include "avuruobs.fullname" . }}-ai-gateway:8080
+- name: AVURUOBS_AI_GATEWAY_INFERENCE_URL
+  value: http://{{ include "avuruobs.fullname" . }}-ai-gateway.{{ .Release.Namespace }}.svc:8080
+- name: AVURUOBS_AI_GATEWAY_PROVIDERS
+  value: {{ keys .Values.aiGateway.providers | sortAlpha | join "," | quote }}
+- name: AVURUOBS_AI_GATEWAY_ADMIN_USERNAME
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "avuruobs.aiGatewaySecretName" . }}
+      key: admin-username
+- name: AVURUOBS_AI_GATEWAY_ADMIN_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "avuruobs.aiGatewaySecretName" . }}
+      key: admin-password
+{{- end }}
+{{- end -}}
