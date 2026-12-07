@@ -57,10 +57,12 @@ func projectAdmin(t *testing.T, admin *http.Client, project string) *http.Client
 
 func TestAIGatewayGovernance_IsolationRevokeAndBudget(t *testing.T) {
 	requireAIGatewayAttributionE2E(t)
-	admin, err := loginAs("admin", adminPassword)
-	if err != nil {
-		t.Fatal(err)
-	}
+	// The hub-outage test restarts the hub in a cleanup; wait for it.
+	var admin *http.Client
+	poll(t, 60*time.Second, func() (err error) {
+		admin, err = loginAs("admin", adminPassword)
+		return err
+	})
 	pay := projectAdmin(t, admin, "payments")
 	stg := projectAdmin(t, admin, "staging")
 
@@ -75,7 +77,9 @@ func TestAIGatewayGovernance_IsolationRevokeAndBudget(t *testing.T) {
 		t.Fatalf("create workload: %d %s", code, raw)
 	}
 	var wl struct{ ID string }
-	_ = json.Unmarshal(raw, &wl)
+	if err := json.Unmarshal(raw, &wl); err != nil || wl.ID == "" {
+		t.Fatalf("workload decode: id=%q err=%v body=%s", wl.ID, err, raw)
+	}
 	if code, raw := hubJSON(t, stg, "GET", "/api/v1/ai/workloads", "staging", nil); code != 200 || bytes.Contains(raw, []byte("checkout-agent")) {
 		t.Fatalf("staging sees payments: %d %s", code, raw)
 	}
@@ -94,7 +98,9 @@ func TestAIGatewayGovernance_IsolationRevokeAndBudget(t *testing.T) {
 		t.Fatalf("create key: %d %s", code, raw)
 	}
 	var key struct{ ID, Key string }
-	_ = json.Unmarshal(raw, &key)
+	if err := json.Unmarshal(raw, &key); err != nil || key.ID == "" || key.Key == "" {
+		t.Fatalf("key decode: id=%q key-empty=%v err=%v", key.ID, key.Key == "", err)
+	}
 	if r := chat(t, key.Key, modelChat, "hub-issued key one two three four five six", false); r.Status != 200 {
 		t.Fatalf("inference with a hub-issued key: %d %s", r.Status, r.Body)
 	}
@@ -136,21 +142,48 @@ func TestAIGatewayGovernance_IsolationRevokeAndBudget(t *testing.T) {
 		return nil
 	})
 
-	// Revoke through the hub: refused before the provider.
-	if code, raw := hubJSON(t, pay, "DELETE", "/api/v1/ai/workloads/"+wl.ID+"/keys/"+key.ID, "payments", nil); code != 204 {
+	// Revocation, proven on a second key that has no budget: it infers first,
+	// then the hub revokes it, then the same call is refused before the
+	// provider (the budget-exhausted key above cannot show this).
+	code, raw = hubJSON(t, pay, "POST", "/api/v1/ai/workloads/"+wl.ID+"/keys", "payments", map[string]any{
+		"name": "revoke-me", "policy": map[string]any{"allowedModels": []string{"gpt-4o"}},
+	})
+	if code != 201 {
+		t.Fatalf("create second key: %d %s", code, raw)
+	}
+	var key2 struct{ ID, Key string }
+	if err := json.Unmarshal(raw, &key2); err != nil || key2.ID == "" || key2.Key == "" {
+		t.Fatalf("second key decode: id=%q key-empty=%v err=%v", key2.ID, key2.Key == "", err)
+	}
+	if r := chat(t, key2.Key, modelChat, "before revoke", false); r.Status/100 != 2 {
+		t.Fatalf("second key before revoke: %d %s", r.Status, r.Body)
+	}
+	if code, raw := hubJSON(t, pay, "DELETE", "/api/v1/ai/workloads/"+wl.ID+"/keys/"+key2.ID, "payments", nil); code != 204 {
 		t.Fatalf("revoke: %d %s", code, raw)
 	}
 	before := mockRequests(t)
-	if r := chat(t, key.Key, modelChat, "after revoke", false); r.Status/100 == 2 {
-		t.Errorf("revoked key still infers: %d", r.Status)
+	if r := chat(t, key2.Key, modelChat, "after revoke", false); r.Status != 403 {
+		t.Errorf("revoked key: %d, want 403: %s", r.Status, r.Body)
 	}
-	if mockRequests(t)-before != 0 {
-		t.Error("provider reached with a revoked key")
+	if got := mockRequests(t) - before; got != 0 {
+		t.Errorf("provider reached %d times with a revoked key", got)
 	}
 
-	// Gateway restart: the workload's remaining state is intact from the hub's view.
+	// Gateway restart: persistence is proven by the GATEWAY still refusing the
+	// exhausted key with 402 (budget survived) and the revoked key with 403,
+	// never reaching the provider; the hub's rows are intact too.
 	composeAIGateway(t, "restart", "ai-gateway")
 	waitAIGatewayReady(t)
+	before = mockRequests(t)
+	if r := chat(t, key.Key, modelChat, "after restart", false); r.Status != 402 {
+		t.Errorf("exhausted key after restart: %d, want 402: %s", r.Status, r.Body)
+	}
+	if r := chat(t, key2.Key, modelChat, "revoked after restart", false); r.Status != 403 {
+		t.Errorf("revoked key after restart: %d, want 403: %s", r.Status, r.Body)
+	}
+	if got := mockRequests(t) - before; got != 0 {
+		t.Errorf("provider reached %d times after restart", got)
+	}
 	code, raw = hubJSON(t, pay, "GET", "/api/v1/ai/workloads/"+wl.ID+"/keys", "payments", nil)
 	if code != 200 || !bytes.Contains(raw, []byte(`"state":"revoked"`)) {
 		t.Fatalf("keys after restart: %d %s", code, raw)
