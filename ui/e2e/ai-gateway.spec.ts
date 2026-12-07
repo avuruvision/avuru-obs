@@ -112,8 +112,8 @@ test.describe("AI gateway management", () => {
     await expect(page.getByTestId("ai-keys")).toContainText(RAW_KEY.slice(0, 12));
     await expect(page.getByText(RAW_KEY)).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Revoke" }).click();
-    await page.getByRole("button", { name: "Revoke" }).click();
+    await page.getByRole("button", { name: "Revoke key prod" }).click();
+    await page.getByRole("button", { name: "Confirm revoke key prod" }).click();
     await expect(page.getByTestId("ai-keys")).toContainText("revoked");
   });
 
@@ -148,7 +148,10 @@ test.describe("AI gateway management", () => {
     await page.goto("/ai?project=payments");
     await page.getByRole("tab", { name: "Access & budgets" }).click();
     await page.getByLabel("Workload").selectOption("wl-x");
-    await page.getByRole("button", { name: "Rotate" }).click();
+    await page.getByRole("button", { name: "Rotate key prod" }).click();
+    // Rotating replaces the key, so it asks first, like revoke.
+    await expect(page.getByTestId("ai-key-secret")).toHaveCount(0);
+    await page.getByRole("button", { name: "Confirm rotate key prod" }).click();
     await expect(page.getByTestId("ai-key-secret")).toHaveText(RAW_KEY);
     const warning = page.getByTestId("ai-key-warning");
     await expect(warning).toContainText("previous key is still active");
@@ -171,5 +174,69 @@ test.describe("AI gateway management", () => {
     await expect(usage).toContainText("gateway unreachable");
     await expect(usage).not.toContainText("0.0000");
     await expect(page.getByText("trail the gateway's own enforcement")).toBeVisible();
+  });
+
+  test("failed reads are reported, never drawn as empty lists", async ({ page }) => {
+    await stubBase(page, true);
+    const s = await stubGateway(page);
+    const now = "2026-09-22T10:00:00Z";
+    s.workloads.push({ id: "wl-x", project: "payments", name: "x", kind: "agent", createdAt: now, updatedAt: now });
+    const fail = (route: import("@playwright/test").Route) =>
+      route.fulfill({ status: 502, json: { error: { code: 502, message: "AI gateway refused the operation (502): upstream down" } } });
+    await page.route("**/api/v1/ai/workloads/*/usage", fail);
+    await page.route("**/api/v1/ai/workloads/*/keys", (route) =>
+      route.request().method() === "GET" ? fail(route) : route.fallback(),
+    );
+    await page.goto("/ai?project=payments");
+    await page.getByRole("tab", { name: "Access & budgets" }).click();
+    await page.getByLabel("Workload").selectOption("wl-x");
+    const errors = page.getByTestId("ai-gateway-error");
+    await expect(errors).toHaveCount(2);
+    await expect(errors.first()).toContainText("upstream down");
+    await expect(errors.first()).toHaveAttribute("role", "alert");
+    await expect(page.getByText("No keys yet")).toHaveCount(0);
+    await expect(page.getByText("No active keys")).toHaveCount(0);
+
+    await page.route("**/api/v1/ai/workloads", (route) =>
+      route.request().method() === "GET" ? fail(route) : route.fallback(),
+    );
+    await page.reload();
+    await page.getByRole("tab", { name: "Workloads" }).click();
+    await expect(page.getByTestId("ai-gateway-error")).toContainText("upstream down");
+    await expect(page.getByText("No workloads registered")).toHaveCount(0);
+  });
+
+  test("an invalid number blocks the submit instead of meaning no limit", async ({ page }) => {
+    await stubBase(page, true);
+    const s = await stubGateway(page);
+    const now = "2026-09-22T10:00:00Z";
+    s.workloads.push({ id: "wl-x", project: "payments", name: "x", kind: "agent", createdAt: now, updatedAt: now });
+    const writes: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/v1/ai/") && r.method() !== "GET") writes.push(r.method() + " " + r.url());
+    });
+    await page.goto("/ai?project=payments");
+    await page.getByRole("tab", { name: "Access & budgets" }).click();
+    await page.getByLabel("Workload").selectOption("wl-x");
+    await page.getByLabel("Key name").fill("prod");
+    await page.getByLabel("Monthly budget (USD)").fill("abc");
+    await page.getByLabel("Expires in (days)").fill("-3");
+    await page.getByRole("button", { name: "Issue key" }).click();
+
+    const budget = page.getByLabel("Monthly budget (USD)");
+    await expect(budget).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByTestId("ai-field-error")).toHaveCount(2);
+    await expect(page.getByTestId("ai-field-error").first()).toBeVisible();
+    const describedBy = await budget.getAttribute("aria-describedby");
+    await expect(page.locator(`[id="${describedBy}"]`)).toContainText("number");
+    await expect(page.getByTestId("ai-key-secret")).toHaveCount(0);
+    expect(writes).toEqual([]);
+
+    // Fixing the fields lets the same submit through; empty means no limit.
+    await budget.fill("12.5");
+    await page.getByLabel("Expires in (days)").fill("");
+    await page.getByRole("button", { name: "Issue key" }).click();
+    await expect(page.getByTestId("ai-key-secret")).toHaveText(RAW_KEY);
+    expect(writes).toHaveLength(1);
   });
 });

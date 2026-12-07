@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CreatedAIGatewayKey } from "@/lib/api-types";
 import { useAIGatewayKeys, useAIGatewayStatus, useAIWorkloadUsage, useAIWorkloads } from "@/hooks/use-ai-gateway";
 import { IssueKeyForm, KeyRow, RevealPanel } from "./ai-key-panel";
+import { ReadError } from "./ai-workloads-tab";
 
 const selectClass =
   "h-11 w-full rounded-lg border border-neutral bg-base-100 px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary sm:max-w-sm";
@@ -38,7 +39,9 @@ export function AIAccessTab() {
           </CardHeader>
           <div className="flex flex-col gap-3 border-t border-neutral p-4">
             {revealed && <RevealPanel created={revealed} inferenceUrl={status.data?.inferenceUrl} onDone={() => setRevealed(null)} />}
-            {rows.length === 0 ? (
+            {keys.isError ? (
+              <ReadError error={keys.error} fallback="Could not load the keys." />
+            ) : keys.isLoading ? null : rows.length === 0 ? (
               <p className="text-xs text-base-content/45">No keys yet. Issue one below.</p>
             ) : (
               <ul className="flex flex-col divide-y divide-neutral rounded-lg border border-neutral" data-testid="ai-keys">
@@ -49,7 +52,9 @@ export function AIAccessTab() {
           </div>
           <div className="border-t border-neutral p-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Gateway-accounted spend this month</h3>
-            {(usage.data?.keys ?? []).length === 0 ? (
+            {usage.isError ? (
+              <div className="mt-1"><ReadError error={usage.error} fallback="Could not read the spend." /></div>
+            ) : usage.isLoading ? null : (usage.data?.keys ?? []).length === 0 ? (
               <p className="mt-1 text-xs text-base-content/45">No active keys.</p>
             ) : (
               <ul className="mt-2 flex flex-col gap-1 text-sm" data-testid="ai-usage">
