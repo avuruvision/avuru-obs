@@ -60,6 +60,9 @@ docker buildx imagetools inspect ghcr.io/<org>/avuru-obs-hub:vX.Y.Z
 
 The command-line client is verified through its checksum file: the signature
 covers `checksums.txt`, and the checksum covers the binary you downloaded.
+`checksums.txt.sigstore.json` is a standard Sigstore bundle (signature,
+certificate and transparency-log entry in one file), so any Sigstore verifier
+reads it; with cosign:
 
 ```bash
 base=https://github.com/<org>/avuru-obs/releases/download/vX.Y.Z

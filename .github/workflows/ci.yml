@@ -74,9 +74,13 @@ jobs:
       # published schema, with a tool that is not a dependency of the binary.
       - name: the golden CBOM is valid CycloneDX 1.6
         if: matrix.client == 'cli'
+        # A venv, so the step does not depend on whether the runner image lets
+        # pip write into the system Python; a pinned library, so the check does
+        # not change under us.
         run: |
-          python3 -m pip install --quiet jsonschema
-          tools/cbom-validate/validate.py clients/cli/internal/cryptoinv/testdata/golden.cdx.json
+          python3 -m venv "$RUNNER_TEMP/cbom-venv"
+          "$RUNNER_TEMP/cbom-venv/bin/pip" install --quiet jsonschema==4.26.0
+          "$RUNNER_TEMP/cbom-venv/bin/python" tools/cbom-validate/validate.py clients/cli/internal/cryptoinv/testdata/golden.cdx.json
 
   # The Grafana data source's frontend half. Its own job because it needs Node,
   # and because a plugin that type-checks but does not BUILD is a plugin Grafana

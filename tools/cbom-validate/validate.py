@@ -5,7 +5,7 @@ Used by CI on the golden CBOM that `avuruobs crypto inventory -o cyclonedx`
 produces, so the format the docs promise is the format the command writes.
 The CLI itself stays dependency-free: this is a check, not a build input.
 
-    pip install jsonschema
+    pip install jsonschema==4.26.0   # in a venv; the version CI pins
     tools/cbom-validate/validate.py clients/cli/internal/cryptoinv/testdata/golden.cdx.json
 """
 import json
