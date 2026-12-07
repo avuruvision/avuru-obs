@@ -429,7 +429,30 @@ or already-scrubbed payloads, never the ingest path. `tools/jev-eval` measures
 the first case, log-severity backfill, from a laptop against a copy of the log
 table. The note stays a draft until that measurement runs.
 
-## Beyond v0.20 (directional)
+## v0.21 — what you can check before you install — IN PROGRESS
+
+No new module. This line is about what a stranger can verify in ten minutes:
+what the node agent may touch, which release they are reading about, and what
+the project will not claim. The stories, the page designs and the dated plan
+toward the 2027-01-19 launch are in
+[docs/agent/user-stories.md](docs/agent/user-stories.md),
+[the design](docs/agent/specs/2026-12-07-adoption-readiness-design.md) and
+[the plan](docs/agent/plans/2026-12-07-adoption-readiness.md).
+
+| Item | State |
+|---|---|
+| The README names the current release, and `make check` fails when it does not | planned |
+| The node agent's privileges are listed in the chart README and pinned by a render test | planned |
+| The demo and anonymous identities cannot create a personal API token | planned |
+| `avuruobs crypto inventory`: the certificates, key algorithms and TLS settings a cluster declares, from the user's own kubeconfig, as a table, CSV, JSON or CycloneDX CBOM ([AEP](design/2026-12-07-crypto-inventory-command.md)) | planned |
+| CLI release binaries are signed like the images | planned |
+
+Tracked in the same plan and not tied to this release: the public demo and its
+tour, the quickstart tested on k3s and arm64, footprint numbers measured on a
+three-node cluster, and the energy validation on real hardware. Each needs a
+cluster or a machine, not code.
+
+## Beyond v0.21 (directional)
 
 - **The proxies from the scrape, not from spans.** On an ambient cluster
   ztunnel emits no span, so the Proxies tab has no row for it even while its
