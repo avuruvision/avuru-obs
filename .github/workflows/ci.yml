@@ -69,6 +69,14 @@ jobs:
       - name: build + vet + test
         working-directory: clients/${{ matrix.client }}
         run: go build ./... && go vet ./... && go test ./...
+      # `avuruobs crypto inventory -o cyclonedx` promises a CycloneDX 1.6 CBOM.
+      # The Go tests pin the bytes; this checks those bytes against the
+      # published schema, with a tool that is not a dependency of the binary.
+      - name: the golden CBOM is valid CycloneDX 1.6
+        if: matrix.client == 'cli'
+        run: |
+          python3 -m pip install --quiet jsonschema
+          tools/cbom-validate/validate.py clients/cli/internal/cryptoinv/testdata/golden.cdx.json
 
   # The Grafana data source's frontend half. Its own job because it needs Node,
   # and because a plugin that type-checks but does not BUILD is a plugin Grafana

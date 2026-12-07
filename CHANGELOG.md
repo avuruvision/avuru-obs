@@ -25,6 +25,26 @@ When a release is cut, that block is renamed to the version with its date.
   Following is per panel, so one service can be live while the others hold
   still; it is not offered over an absolute window, which has nothing to tail.
 
+- **`avuruobs crypto inventory`: what your cluster declares about its
+  cryptography, in one command.** The command-line client gains a command that
+  needs no hub, no agent and no token. It runs your own `kubectl` and lists the
+  cert-manager certificates with their key algorithm, size, issuer and expiry,
+  the TLS entry points of Ingress and Gateway objects, the entry points that
+  declare no TLS, and the mutual-TLS policies of an Istio mesh. Output is a
+  table, CSV, JSON or a CycloneDX 1.6 CBOM, and `--fail-on` gates a pipeline on
+  any field. It never reads a Secret, and `--dry-run` prints the six read-only
+  calls before you allow them. Every run ends with what it did not inspect
+  (Secrets, the control plane, SSH, IPsec, what is negotiated on the wire): it
+  is a list, not an assessment. An API that is absent or forbidden is skipped
+  and named.
+
+- **The command-line client's release binaries can be verified.** The release
+  now signs the client's `checksums.txt` the same keyless way it signs the
+  images and the chart; `RELEASING.md` has the two commands. The README's
+  `go install` line never resolved and is replaced by a download from the
+  release.
+
+
 ### Changed
 
 - **Log panels scroll inside their own box.** A panel no longer grows the page

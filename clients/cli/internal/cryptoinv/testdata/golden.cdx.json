@@ -1,0 +1,528 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:55322783-c9ec-5cdd-8383-416adc984431",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-07T12:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "bom-ref": "tool/avuruobs",
+          "name": "avuruobs",
+          "version": "test"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm/ECDSA-384",
+      "name": "ECDSA-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "384",
+          "curve": "P-384"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "certificate/istio-system/edge-cert",
+      "name": "edge-cert",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=*.example.com",
+          "issuerName": "ClusterIssuer/letsencrypt-prod",
+          "notValidAfter": "2027-01-20T00:00:00Z",
+          "certificateFormat": "X.509"
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "certificate"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "istio-system"
+        },
+        {
+          "name": "avuruobs:hosts",
+          "value": "*.example.com"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "Certificate istio-system/edge-cert"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "algorithm/RSA-2048",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "2048"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "certificate/payments/api-cert",
+      "name": "api-cert",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=api.payments.svc",
+          "issuerName": "Issuer/internal-ca",
+          "certificateFormat": "X.509"
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "certificate"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "payments"
+        },
+        {
+          "name": "avuruobs:hosts",
+          "value": "api.payments.svc"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "Certificate payments/api-cert"
+        },
+        {
+          "name": "avuruobs:note",
+          "value": "key algorithm or size not set on the Certificate: cert-manager's default"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "certificate/shop/shop-tls",
+      "name": "shop-tls",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=shop.example.com",
+          "issuerName": "ClusterIssuer/letsencrypt-prod",
+          "notValidAfter": "2027-02-11T09:00:00Z",
+          "certificateFormat": "X.509"
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "certificate"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "shop"
+        },
+        {
+          "name": "avuruobs:hosts",
+          "value": "shop.example.com"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "Certificate shop/shop-tls"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "tls-endpoint/Gateway.networking.istio.io/edge/istio-ingress:443",
+      "name": "TLS endpoint edge/istio-ingress:443",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2",
+          "cipherSuites": [
+            {
+              "name": "ECDHE-ECDSA-AES256-GCM-SHA384"
+            },
+            {
+              "name": "ECDHE-RSA-AES256-GCM-SHA384"
+            }
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "tls-endpoint"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "edge"
+        },
+        {
+          "name": "avuruobs:hosts",
+          "value": "*.example.com"
+        },
+        {
+          "name": "avuruobs:key-algorithm",
+          "value": "ECDSA 384"
+        },
+        {
+          "name": "avuruobs:tls-mode",
+          "value": "SIMPLE"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "Gateway.networking.istio.io edge/istio-ingress"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "tls-endpoint/Ingress/edge/manual",
+      "name": "TLS endpoint edge/manual",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "tls-endpoint"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "edge"
+        },
+        {
+          "name": "avuruobs:hosts",
+          "value": "manual.example.com"
+        },
+        {
+          "name": "avuruobs:key-algorithm",
+          "value": "not declared (Secret not read)"
+        },
+        {
+          "name": "avuruobs:min-tls-version",
+          "value": "not declared"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "Ingress edge/manual"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "tls-endpoint/Ingress/shop/shop",
+      "name": "TLS endpoint shop/shop",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "tls-endpoint"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "shop"
+        },
+        {
+          "name": "avuruobs:hosts",
+          "value": "shop.example.com"
+        },
+        {
+          "name": "avuruobs:key-algorithm",
+          "value": "RSA 2048"
+        },
+        {
+          "name": "avuruobs:min-tls-version",
+          "value": "not declared"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "Ingress shop/shop"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "mtls-policy/PeerAuthentication/istio-system/default",
+      "name": "Mutual TLS policy istio-system/default",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "mtls-policy"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "istio-system"
+        },
+        {
+          "name": "avuruobs:tls-mode",
+          "value": "STRICT"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "PeerAuthentication istio-system/default"
+        },
+        {
+          "name": "avuruobs:note",
+          "value": "scope: mesh-wide"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "mtls-policy/PeerAuthentication/payments/default",
+      "name": "Mutual TLS policy payments/default",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "mtls-policy"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "payments"
+        },
+        {
+          "name": "avuruobs:tls-mode",
+          "value": "PERMISSIVE"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "PeerAuthentication payments/default"
+        },
+        {
+          "name": "avuruobs:note",
+          "value": "scope: namespace"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "mtls-policy/PeerAuthentication/payments/legacy",
+      "name": "Mutual TLS policy payments/legacy",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "mtls-policy"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "payments"
+        },
+        {
+          "name": "avuruobs:tls-mode",
+          "value": "DISABLE"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "PeerAuthentication payments/legacy"
+        },
+        {
+          "name": "avuruobs:note",
+          "value": "scope: workload"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "mtls-policy/PeerAuthentication/shop/inherit",
+      "name": "Mutual TLS policy shop/inherit",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "mtls-policy"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "shop"
+        },
+        {
+          "name": "avuruobs:tls-mode",
+          "value": "UNSET"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "PeerAuthentication shop/inherit"
+        },
+        {
+          "name": "avuruobs:note",
+          "value": "scope: namespace"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "client-tls-policy/DestinationRule/payments/ledger",
+      "name": "Client TLS policy payments/ledger",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      },
+      "properties": [
+        {
+          "name": "avuruobs:role",
+          "value": "client-tls-policy"
+        },
+        {
+          "name": "avuruobs:namespace",
+          "value": "payments"
+        },
+        {
+          "name": "avuruobs:hosts",
+          "value": "ledger.payments.svc.cluster.local"
+        },
+        {
+          "name": "avuruobs:tls-mode",
+          "value": "ISTIO_MUTUAL"
+        },
+        {
+          "name": "avuruobs:declared-by",
+          "value": "DestinationRule payments/ledger"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "algorithm/ECDSA-384"
+    },
+    {
+      "ref": "certificate/istio-system/edge-cert",
+      "dependsOn": [
+        "algorithm/ECDSA-384"
+      ]
+    },
+    {
+      "ref": "algorithm/RSA-2048"
+    },
+    {
+      "ref": "certificate/payments/api-cert",
+      "dependsOn": [
+        "algorithm/RSA-2048"
+      ]
+    },
+    {
+      "ref": "certificate/shop/shop-tls",
+      "dependsOn": [
+        "algorithm/RSA-2048"
+      ]
+    },
+    {
+      "ref": "tls-endpoint/Gateway.networking.istio.io/edge/istio-ingress:443",
+      "dependsOn": [
+        "certificate/istio-system/edge-cert"
+      ]
+    },
+    {
+      "ref": "tls-endpoint/Ingress/edge/manual"
+    },
+    {
+      "ref": "tls-endpoint/Ingress/shop/shop",
+      "dependsOn": [
+        "certificate/shop/shop-tls"
+      ]
+    },
+    {
+      "ref": "mtls-policy/PeerAuthentication/istio-system/default"
+    },
+    {
+      "ref": "mtls-policy/PeerAuthentication/payments/default"
+    },
+    {
+      "ref": "mtls-policy/PeerAuthentication/payments/legacy"
+    },
+    {
+      "ref": "mtls-policy/PeerAuthentication/shop/inherit"
+    },
+    {
+      "ref": "client-tls-policy/DestinationRule/payments/ledger"
+    }
+  ],
+  "properties": [
+    {
+      "name": "avuruobs:plaintext-endpoint",
+      "value": "Gateway.networking.istio.io edge/istio-ingress: *.example.com"
+    },
+    {
+      "name": "avuruobs:plaintext-endpoint",
+      "value": "Ingress shop/shop: legacy.example.com"
+    },
+    {
+      "name": "avuruobs:plaintext-endpoint",
+      "value": "Ingress tools/wiki: wiki.internal"
+    },
+    {
+      "name": "avuruobs:skipped",
+      "value": "gateways.gateway.networking.k8s.io (API not installed)"
+    },
+    {
+      "name": "avuruobs:not-inspected",
+      "value": "Secrets"
+    },
+    {
+      "name": "avuruobs:not-inspected",
+      "value": "the control plane's certificates"
+    },
+    {
+      "name": "avuruobs:not-inspected",
+      "value": "SSH"
+    },
+    {
+      "name": "avuruobs:not-inspected",
+      "value": "IPsec"
+    },
+    {
+      "name": "avuruobs:not-inspected",
+      "value": "traffic outside the objects listed under inspected"
+    },
+    {
+      "name": "avuruobs:not-inspected",
+      "value": "what is negotiated on the wire"
+    }
+  ]
+}

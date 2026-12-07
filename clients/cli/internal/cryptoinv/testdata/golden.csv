@@ -1,0 +1,15 @@
+role,kind,namespace,name,hosts,key_algorithm,key_size,issuer,not_after,min_tls_version,cipher_suites,tls_mode,declared_by,note
+certificate,Certificate,istio-system,edge-cert,*.example.com,ECDSA,384,ClusterIssuer/letsencrypt-prod,2027-01-20T00:00:00Z,,,,Certificate istio-system/edge-cert,
+certificate,Certificate,payments,api-cert,api.payments.svc,RSA,2048,Issuer/internal-ca,,,,,Certificate payments/api-cert,key algorithm or size not set on the Certificate: cert-manager's default
+certificate,Certificate,shop,shop-tls,shop.example.com,RSA,2048,ClusterIssuer/letsencrypt-prod,2027-02-11T09:00:00Z,,,,Certificate shop/shop-tls,
+tls-endpoint,Gateway.networking.istio.io,edge,istio-ingress:443,*.example.com,ECDSA,384,ClusterIssuer/letsencrypt-prod,2027-01-20T00:00:00Z,TLS 1.2,ECDHE-ECDSA-AES256-GCM-SHA384 ECDHE-RSA-AES256-GCM-SHA384,SIMPLE,Gateway.networking.istio.io edge/istio-ingress,
+tls-endpoint,Ingress,edge,manual,manual.example.com,not declared (Secret not read),,,,,,,Ingress edge/manual,
+tls-endpoint,Ingress,shop,shop,shop.example.com,RSA,2048,ClusterIssuer/letsencrypt-prod,2027-02-11T09:00:00Z,,,,Ingress shop/shop,
+plaintext-endpoint,Gateway.networking.istio.io,edge,istio-ingress:80,*.example.com,,,,,,,,Gateway.networking.istio.io edge/istio-ingress,plaintext listener that redirects to HTTPS
+plaintext-endpoint,Ingress,shop,shop,legacy.example.com,,,,,,,,Ingress shop/shop,no TLS declared here; the controller may still serve its own default certificate
+plaintext-endpoint,Ingress,tools,wiki,wiki.internal,,,,,,,,Ingress tools/wiki,no TLS declared here; the controller may still serve its own default certificate
+mtls-policy,PeerAuthentication,istio-system,default,,,,,,,,STRICT,PeerAuthentication istio-system/default,scope: mesh-wide
+mtls-policy,PeerAuthentication,payments,default,,,,,,,,PERMISSIVE,PeerAuthentication payments/default,scope: namespace
+mtls-policy,PeerAuthentication,payments,legacy,,,,,,,,DISABLE,PeerAuthentication payments/legacy,scope: workload
+mtls-policy,PeerAuthentication,shop,inherit,,,,,,,,UNSET,PeerAuthentication shop/inherit,scope: namespace
+client-tls-policy,DestinationRule,payments,ledger,ledger.payments.svc.cluster.local,,,,,,,ISTIO_MUTUAL,DestinationRule payments/ledger,

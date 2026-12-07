@@ -207,6 +207,9 @@ jobs:
   cli:
     needs: meta
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # cosign keyless signing of the checksum file
     steps:
       - uses: actions/checkout@v7
         with:
@@ -214,6 +217,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: "1.27"
+      - uses: sigstore/cosign-installer@v3
       - name: Build binaries
         working-directory: clients/cli
         env:
@@ -230,6 +234,13 @@ jobs:
               -o "$out" ./cmd/avuruobs
           done
           ( cd dist && sha256sum * > checksums.txt )
+      # Sign the checksum file, not each binary: one signature then covers every
+      # platform through its hash, and verifying is two commands. The people who
+      # run `crypto inventory` are the ones who check. Recipe in RELEASING.md.
+      - name: Sign the checksums (keyless)
+        if: needs.meta.outputs.dry_run != 'true'
+        working-directory: clients/cli/dist
+        run: cosign sign-blob --yes --bundle checksums.txt.sigstore.json checksums.txt
       - uses: actions/upload-artifact@v7
         with:
           name: cli-binaries
