@@ -97,6 +97,10 @@ type createdAIGatewayKeyResponse struct {
 	aiGatewayKeyDTO
 	Key    string      `json:"key"`
 	Policy aiPolicyDTO `json:"policy"`
+	// Rotate only: whether the previous key was revoked. When false, Warning
+	// carries the gateway's message and the old key stays active.
+	OldKeyRevoked *bool  `json:"oldKeyRevoked,omitempty"`
+	Warning       string `json:"warning,omitempty"`
 }
 
 func (a *API) handleListAIGatewayKeys(w http.ResponseWriter, r *http.Request) error {
@@ -127,9 +131,12 @@ func (a *API) handleListAIGatewayKeys(w http.ResponseWriter, r *http.Request) er
 }
 
 // reconcilePendingAIGatewayKeys repairs rows a previous create left behind:
-// one whose upstream twin exists (the response was lost) becomes active; one
-// without a twin is tombstoned. Refuses (502) when the gateway cannot be
-// listed — creating blind would risk minting a second key for the same row.
+// one whose upstream twin exists had its secret never delivered, so the twin
+// is revoked upstream and the row marked revoked (kept, with its UpstreamID,
+// for attribution) — a twin is never adopted as active; one without a twin is
+// tombstoned. Refuses (502) when the gateway cannot be listed, or when a twin
+// cannot be revoked (the row then stays pending) — creating blind would risk
+// a second key for the same row.
 func (a *API) reconcilePendingAIGatewayKeys(ctx context.Context, st storage.Store, project, workloadID string) error {
 	keys, err := st.ListAIGatewayKeys(ctx, project, workloadID)
 	if err != nil {
@@ -154,11 +161,12 @@ func (a *API) reconcilePendingAIGatewayKeys(ctx context.Context, st storage.Stor
 	}
 	for _, p := range pending {
 		if u, ok := byName[p.UpstreamName]; ok {
-			p.State = storage.AIGatewayKeyActive
+			if err := a.cfg.AIGateway.RevokeKey(ctx, u.UpstreamID); err != nil {
+				return aiGatewayError(err)
+			}
 			p.UpstreamID = u.UpstreamID
-		} else {
-			p.State = storage.AIGatewayKeyRevoked
 		}
+		p.State = storage.AIGatewayKeyRevoked
 		p.UpdatedAt = bump(p.UpdatedAt)
 		if err := st.SaveAIGatewayKey(ctx, p); err != nil {
 			return err
@@ -287,8 +295,9 @@ func (a *API) handleRevokeAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 
 // handleRotateAIGatewayKey mints a replacement with the old key's policy and
 // expiry, THEN revokes the old one — so the caller holds a working key before
-// the previous one stops. A revoke failure after a successful mint is reported
-// as 502; the new key stays active and the old one can be revoked by hand.
+// the previous one stops. A revoke failure after a successful mint still
+// answers 201 with the new secret (shown once), oldKeyRevoked=false and a
+// warning; the old row stays active so it can be revoked again.
 func (a *API) handleRotateAIGatewayKey(w http.ResponseWriter, r *http.Request) error {
 	project, err := a.project(r, auth.RoleAdmin)
 	if err != nil {
@@ -314,14 +323,19 @@ func (a *API) handleRotateAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 	if err != nil {
 		return err
 	}
+	resp := createdAIGatewayKeyResponse{aiGatewayKeyDTO: toAIGatewayKeyDTO(k), Key: secret, Policy: policyFromAdapter(policy)}
+	revoked := true
 	if err := a.cfg.AIGateway.RevokeKey(r.Context(), old.UpstreamID); err != nil {
-		return aiGatewayError(err)
+		revoked = false
+		resp.Warning = aiGatewayError(err).Error()
+	} else {
+		old.State = storage.AIGatewayKeyRevoked
+		old.UpdatedAt = bump(old.UpdatedAt)
+		if err := st.SaveAIGatewayKey(r.Context(), old); err != nil {
+			return err
+		}
 	}
-	old.State = storage.AIGatewayKeyRevoked
-	old.UpdatedAt = bump(old.UpdatedAt)
-	if err := st.SaveAIGatewayKey(r.Context(), old); err != nil {
-		return err
-	}
-	writeJSON(w, http.StatusCreated, createdAIGatewayKeyResponse{aiGatewayKeyDTO: toAIGatewayKeyDTO(k), Key: secret, Policy: policyFromAdapter(policy)})
+	resp.OldKeyRevoked = &revoked
+	writeJSON(w, http.StatusCreated, resp)
 	return nil
 }

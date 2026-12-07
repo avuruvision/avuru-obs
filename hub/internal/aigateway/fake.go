@@ -19,11 +19,13 @@ type FakeKey struct {
 // Fake is an in-memory Adapter for handler tests. Err, when set, is returned
 // by every call — the "gateway down" case. Calls records method names.
 type Fake struct {
-	mu    sync.Mutex
-	Keys  map[string]*FakeKey
-	Err   error
-	Calls []string
-	next  int
+	mu   sync.Mutex
+	Keys map[string]*FakeKey
+	Err  error
+	// RevokeErr, when it has an entry for an upstream id, fails RevokeKey for that id only.
+	RevokeErr map[string]error
+	Calls     []string
+	next      int
 }
 
 func NewFake() *Fake { return &Fake{Keys: map[string]*FakeKey{}} }
@@ -61,6 +63,9 @@ func (f *Fake) RevokeKey(_ context.Context, id string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if err := f.record("RevokeKey"); err != nil {
+		return err
+	}
+	if err := f.RevokeErr[id]; err != nil {
 		return err
 	}
 	k, ok := f.Keys[id]
