@@ -266,7 +266,7 @@ chmod +x avuruobs
 
 One command needs no hub and no install in the cluster. It lists the
 certificates, key algorithms and TLS settings your cluster declares, through
-your own `kubectl`, and never reads a Secret:
+your own `kubectl`, and never reads a Secret (from v0.21.0):
 
 ```bash
 ./avuruobs crypto inventory                 # a table, and what it did not inspect

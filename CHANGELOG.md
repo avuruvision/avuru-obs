@@ -36,14 +36,13 @@ When a release is cut, that block is renamed to the version with its date.
   calls before you allow them. Every run ends with what it did not inspect
   (Secrets, the control plane, SSH, IPsec, what is negotiated on the wire): it
   is a list, not an assessment. An API that is absent or forbidden is skipped
-  and named.
+  and named, and a certificate cert-manager has not issued yet is flagged.
 
 - **The command-line client's release binaries can be verified.** The release
   now signs the client's `checksums.txt` the same keyless way it signs the
   images and the chart; `RELEASING.md` has the two commands. The README's
   `go install` line never resolved and is replaced by a download from the
   release.
-
 
 ### Changed
 

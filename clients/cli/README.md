@@ -59,6 +59,10 @@ Good to know:
 - A resource whose API is not installed, or that you may not list, is named
   under `Skipped` and the command still succeeds. If nothing at all can be
   read, it fails.
+- The `note` field (CSV, JSON and CBOM) carries what the table has no column
+  for: a key size cert-manager defaulted because the `Certificate` sets none, a
+  `Certificate` cert-manager reports as not Ready (its declared key may not be
+  the one served yet), a declared maximum TLS version.
 - `key_size` is a plain number. An elliptic-curve key is a few hundred bits by
   design, so `--fail-on 'key_size<2048'` trips on every ECDSA key. Gate on
   `role` or `key_algorithm` instead.

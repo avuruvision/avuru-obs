@@ -39,7 +39,12 @@ type certificate struct {
 		} `json:"privateKey"`
 	} `json:"spec"`
 	Status struct {
-		NotAfter string `json:"notAfter"`
+		NotAfter   string `json:"notAfter"`
+		Conditions []struct {
+			Type   string `json:"type"`
+			Status string `json:"status"`
+			Reason string `json:"reason"`
+		} `json:"conditions"`
 	} `json:"status"`
 }
 
@@ -47,7 +52,8 @@ const defaultedKeyNote = "key algorithm or size not set on the Certificate: cert
 
 // parseCertificates reads cert-manager Certificates. What a Certificate does
 // not set, cert-manager defaults (RSA, 2048 bits; 256 bits for ECDSA), and the
-// line says so: nobody wrote those values down.
+// line says so: nobody wrote those values down. A Certificate that cert-manager
+// reports as not Ready is noted too: its declared key may not be the one served.
 func parseCertificates(raw []byte, _ Options) ([]Item, int, error) {
 	certs, err := decode[certificate](raw)
 	if err != nil {
@@ -87,9 +93,20 @@ func parseCertificates(raw []byte, _ Options) ([]Item, int, error) {
 			}
 		}
 		it.KeyAlgorithm, it.KeySize = alg, size
+		var notes []string
 		if defaulted {
-			it.Note = defaultedKeyNote
+			notes = append(notes, defaultedKeyNote)
 		}
+		for _, cond := range c.Status.Conditions {
+			if cond.Type == "Ready" && cond.Status != "True" {
+				note := "not Ready according to cert-manager"
+				if cond.Reason != "" {
+					note += " (" + cond.Reason + ")"
+				}
+				notes = append(notes, note)
+			}
+		}
+		it.Note = strings.Join(notes, "; ")
 		items = append(items, it)
 	}
 	return items, len(certs), nil
