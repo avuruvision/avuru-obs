@@ -309,9 +309,9 @@ scoping and is out of v1.
 ## Roadmap
 
 - [ ] AEP accepted
-- [ ] Plan 1 — gateway qualification: `docs/superpowers/plans/2026-09-22-ai-gateway-1-qualification.md`
-- [ ] Plan 2 — deployment and collection: `docs/superpowers/plans/2026-09-22-ai-gateway-2-deployment-collection.md`
-- [ ] Plan 3 — registration and governance: `docs/superpowers/plans/2026-09-22-ai-gateway-3-registration-governance.md`
+- [ ] Plan 1 — gateway qualification: `docs/agent/plans/2026-09-22-ai-gateway-1-qualification.md`
+- [ ] Plan 2 — deployment and collection: `docs/agent/plans/2026-09-22-ai-gateway-2-deployment-collection.md`
+- [ ] Plan 3 — registration and governance: `docs/agent/plans/2026-09-22-ai-gateway-3-registration-governance.md`
 - [ ] Plan 4 — managed usage, correlated traces, RTK exporter and the Efficiency view (written after plan 1 pins the exported span shape)
 - [ ] Plan 5 — bilingual docs, backup/restore runbook, capability matrix, single-instance and budget limitations (`docs-align`)
 
