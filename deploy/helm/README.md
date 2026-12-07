@@ -282,9 +282,11 @@ it by name:
 
 **Nothing is sent to us**
 
-No component reports usage, checks for updates or contacts the project. The
-hub makes outbound calls only to what you configure: alert webhooks, your OIDC
-provider, and the endpoints you ask it to check.
+No component reports usage, checks for updates or contacts the project.
+Inside the cluster the hub talks to ClickHouse, to the gateway, and to the
+Kubernetes API when one of the opt-in features above is on. Outside it, the
+hub calls only what you configure: alert webhooks, your OIDC provider, and the
+endpoints you ask it to check.
 
 **Check it yourself**
 
