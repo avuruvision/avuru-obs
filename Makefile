@@ -182,7 +182,7 @@ e2e-aigateway-attribution:
 		AVURUOBS_E2E_HUB_URL=http://localhost:18086 \
 		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
 		AVURUOBS_E2E_COMPOSE_ARGS="$(AIGATEWAY_COMPOSE_ARGS)" \
-		go test -tags=e2e -count=1 -v -run 'AIGatewayAttribution' ./... ; rc=$$? ; \
+		go test -tags=e2e -count=1 -v -run 'AIGatewayAttribution|AIGatewayGovernance' ./... ; rc=$$? ; \
 	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
 
 # Chart render assertions (lint + template matrix) — fast, no cluster.

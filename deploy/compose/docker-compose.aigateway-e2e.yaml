@@ -15,6 +15,16 @@ services:
     environment:
       AVURUOBS_MODULES: "core,logs,infra-metrics,profiling,error-tracking,alerting,mcp,ai"
       AVURUOBS_INGEST_INTERNAL_TOKEN: e2e-internal-token
+      AVURUOBS_AI_GATEWAY_URL: http://ai-gateway:8080
+      AVURUOBS_AI_GATEWAY_INFERENCE_URL: http://localhost:18090
+      AVURUOBS_AI_GATEWAY_PROVIDERS: openai,anthropic
+      # Governance auth is off in the compose Bifrost config (plan 1 recorded
+      # the mechanism; the chart turns it on). Empty username = no auth header.
+      AVURUOBS_AI_GATEWAY_ADMIN_USERNAME: ""
+      AVURUOBS_AI_GATEWAY_ADMIN_PASSWORD: ""
+    # No depends_on ai-gateway: gateway waits for hub and ai-gateway waits for
+    # gateway, so it would be a cycle. The hub reaches the gateway lazily by
+    # name; the Makefile starts ai-gateway right after the hub is healthy.
 
   migrate:
     environment:
