@@ -22,11 +22,12 @@ Contributors installing local changes use the chart in-tree instead:
 
 | Component | Kind | Notes |
 |---|---|---|
-| gateway | Deployment + Service | OTLP 4317/4318 → ClickHouse exporter (contrib collector + ConfigMap) |
+| gateway | Deployment + Service | OTLP 4317/4318 → ClickHouse exporter (the project's own collector build + ConfigMap) |
 | clickhouse | StatefulSet + Service + PVC | single-node default; skipped when `clickhouse.external.enabled` |
 | hub | Deployment + Service | API only (the UI is its own deployable) |
 | ui | Deployment + Service (+ Ingress) | static SPA, single-origin `/api` → hub |
 | migrate | Job (Helm hook) | `hub migrate` on `post-install,post-upgrade` |
+| sensor | DaemonSet + ServiceAccount + ClusterRole | one pod per node: eBPF instrumentation and a log/metrics agent. See [What the node agent can touch](#what-the-node-agent-can-touch) |
 
 Every component can be switched off — `hub.enabled`, `ui.enabled`,
 `gateway.enabled`, `sensor.enabled` — so one chart installs both a full
@@ -218,6 +219,86 @@ kubectl label node worker-3 avuru.obs/collect=false
 If apps fail probes after installing the chart, start at
 `docs/runbooks/app-probe-failures.md` — prefer these targeted opt-outs over
 uninstalling.
+
+## What the node agent can touch
+
+The sensor is the only part of this chart that runs with elevated rights, so
+here is the whole list. `deploy/helm/template-test.sh` renders the chart and
+fails when any line below stops being true.
+
+**Per container, in a default install**
+
+| Container | Image | Rights | Turned off or narrowed by |
+|---|---|---|---|
+| `obi` | `otel/ebpf-instrument` (upstream, pinned) | `privileged: true`, read-only root filesystem | `sensor.obi.privileged=false` (below), `sensor.obi.enabled=false` |
+| `otel-agent` | `avuru-obs-agent` (built here) | runs as root to read pod logs, read-only root filesystem, no added capability | `sensor.agent.enabled=false` |
+| `kernel-preflight` (init) | `busybox` | none; it checks the kernel and exits | `sensor.enabled=false` |
+
+Three more containers exist and are off by default: the continuous profiler
+(always privileged when on), and the two energy containers (privileged unless
+`sensor.green.privileged=false`). They start only when you enable their module.
+
+**On the host**
+
+- `hostPID: true`, always. The eBPF instrumentation needs to see the node's
+  processes to attach to them.
+- `hostNetwork` is off. It turns on only with `sensor.obi.network.enabled` or
+  `sensor.obi.network.interZone.enabled`.
+- Host paths:
+
+| Host path | Mounted in | Mode | Why |
+|---|---|---|---|
+| `/sys/fs/cgroup` | `obi` | read-only | map a process to its container |
+| `/var/log/pods` | `otel-agent` | read-only | pod logs |
+| `/var/lib/docker/containers` | `otel-agent` | read-only | pod logs on Docker-based nodes |
+| `/var/lib/avuruobs/otel-agent` | `otel-agent` | read-write | the agent's own checkpoint files; created if absent, and left behind by `helm uninstall` |
+
+`/sys/kernel/debug` and `/sys/kernel/tracing` are mounted read-write only when
+the profiler or the network statistics are enabled. `/sys` and `/proc` are
+mounted read-only only when the energy module is enabled.
+
+**Without privileged mode**
+
+`--set sensor.obi.privileged=false` replaces `privileged: true` with this
+capability set and drops everything else. It needs kernel 5.11 or later.
+
+```
+BPF  PERFMON  SYS_PTRACE  NET_RAW  CHECKPOINT_RESTORE  DAC_READ_SEARCH  SYS_RESOURCE
+```
+
+**In the cluster API**
+
+A default install creates one ClusterRole, for the sensor, and it is read-only:
+`get`, `list`, `watch` on pods, services, nodes, replicasets and deployments,
+and `get` on `nodes/stats` and `nodes/proxy`. The hub gets no cluster rights by
+default. Three opt-in features add rights, each rendered only when you enable
+it by name:
+
+| Feature | What it adds |
+|---|---|
+| `modules.cost` (with the cluster collector on) | wider read access for the sensor, and write access to `coordination.k8s.io` leases for leader election |
+| `modules.meshConfig` | a read-only ClusterRole for the hub over mesh, Gateway API and workload objects |
+| `collection.runtimeControl` | a namespaced Role letting the hub patch the sensor's own ConfigMaps and DaemonSet |
+
+**Nothing is sent to us**
+
+No component reports usage, checks for updates or contacts the project. The
+hub makes outbound calls only to what you configure: alert webhooks, your OIDC
+provider, and the endpoints you ask it to check.
+
+**Check it yourself**
+
+```bash
+C=oci://ghcr.io/avuruvision/charts/avuruobs; V=<X.Y.Z>
+helm template t $C --version $V | grep -n -B3 -A12 "securityContext:"
+helm template t $C --version $V | grep -n -B2 -A3 "hostPath:"
+helm template t $C --version $V | grep -n -A25 "^kind: ClusterRole"
+```
+
+The images built here and the chart are signed; see
+[Verifying a release](../../RELEASING.md#verifying-a-release). The upstream
+images (`otel/ebpf-instrument`, ClickHouse, `busybox`) are pinned by tag in
+`values.yaml` and carry their publishers' provenance, not ours.
 
 ## Sizing & overlays
 

@@ -1534,4 +1534,36 @@ awk '/kind: ClusterRoleBinding/,/^---/' <<<"$out" | grep -q 'name: test-avuruobs
   || fail "the mesh-config binding does not target the SA the hub actually runs as"
 ok "both features share one hub ServiceAccount"
 
+echo "== default render: node agent privileges match the documented list"
+# "What the node agent can touch" in deploy/helm/README.md states exactly this,
+# and the docs site's Security page repeats it. A failure here means the
+# DaemonSet or its role changed: update both documents in the same pull
+# request, then the expected values below. Never loosen an assertion alone.
+sensor_ds() { awk '/^kind: DaemonSet/{f=1} f&&/^---/{exit} f' <<<"$1"; }
+out="$(render)"
+ds="$(sensor_ds "$out")"
+[ -n "$ds" ] || fail "sensor: no DaemonSet in the default render"
+grep -q 'hostPID: true' <<<"$ds" || fail "sensor: hostPID is no longer true by default"
+if grep -q 'hostNetwork: true' <<<"$ds"; then fail "sensor: hostNetwork is on by default; the README says it is off"; fi
+[ "$(grep -c 'privileged: true' <<<"$ds")" = "1" ] \
+  || fail "sensor: expected exactly one privileged container (obi) by default"
+want_paths="/sys/fs/cgroup /var/lib/avuruobs/otel-agent /var/lib/docker/containers /var/log/pods"
+got_paths="$(grep -A1 'hostPath:' <<<"$ds" | grep -oE 'path: [^ ]+' | sed 's/path: //' | sort -u | tr '\n' ' ' | sed 's/ $//')"
+[ "$got_paths" = "$want_paths" ] || fail "sensor: host paths are [$got_paths], documented [$want_paths]"
+[ "$(grep -c '^kind: ClusterRole$' <<<"$out")" = "1" ] \
+  || fail "default render: expected exactly one ClusterRole (the sensor's)"
+role="$(awk '/^kind: ClusterRole$/{f=1} f&&/^---/{exit} f' <<<"$out")"
+if grep -E 'verbs:.*(create|update|patch|delete)' <<<"$role" >/dev/null; then
+  fail "default render: the sensor ClusterRole gained a write verb; the README says it is read-only"
+fi
+ok "node agent privileges (hostPID, hostNetwork, one privileged container, host paths, one read-only ClusterRole)"
+
+out="$(render --set sensor.obi.privileged=false)"
+ds="$(sensor_ds "$out")"
+want_caps="BPF CHECKPOINT_RESTORE DAC_READ_SEARCH NET_RAW PERFMON SYS_PTRACE SYS_RESOURCE"
+got_caps="$(awk '/capabilities:/{f=1} f&&/add:/{a=1;next} a&&/drop:/{exit} a&&/- /{print $2}' <<<"$ds" | sort -u | tr '\n' ' ' | sed 's/ $//')"
+[ "$got_caps" = "$want_caps" ] || fail "sensor (unprivileged): capabilities are [$got_caps], documented [$want_caps]"
+if grep -q 'privileged: true' <<<"$ds"; then fail "sensor (unprivileged): a container is still privileged"; fi
+ok "node agent capability set without privileged mode"
+
 echo "ALL TEMPLATE ASSERTIONS PASSED"
