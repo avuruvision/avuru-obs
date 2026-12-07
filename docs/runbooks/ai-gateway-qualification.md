@@ -90,7 +90,7 @@ Response excerpt:
 
 - Budget field on create: **`budgets` (array)**, not a `budget` object — confirmed.
 - Reset-duration format accepted: `1M` — confirmed round-tripped unmodified. (A separate field, `vkRateLimit.RequestResetDuration`, also accepted `1h` in the rate-limit test — that is the request-limit reset, not the budget reset; not cross-tested against `budgets.reset_duration`.)
-- Usage read-back: not observed — `GET /api/governance/virtual-keys/{id}` was never called by any test in this suite. `TestAIGatewayQual_BudgetBlocksAndPersists` proves the budget is enforced (402 after the limit, persisted across a restart) without reading spend back through this endpoint. The likely field path, `virtual_key.budgets[].current_usage`, is *inferred* from the identical `virtual_key.budgets[]` object shape returned by `POST /api/governance/virtual-keys` (task-4-report, "Recorded facts" #3 — `current_usage: 0` on create) — the GET endpoint returning the same object was assumed, not confirmed, and plan 3's client should verify it directly before relying on it.
+- Usage read-back: CONFIRMED by plan 3 Task 6 (`TestAIGatewayGovernance_IsolationRevokeAndBudget`, through the hub usage endpoint). `GET /api/governance/virtual-keys/{id}` returns `{"virtual_key": {...}, "virtual_mcp_ids": [...]}` and `virtual_key.budgets[].current_usage` carries the spend (`9e-05` after one call against a `1e-05` limit). It lags enforcement: the 402 is served while the read still shows 0, so treat spend as eventually consistent (seconds). Previously this field path was inferred from the create response shape.
 
 Governance-API contract gaps found along the way (both real, both load-bearing
 for plan 3's admin client):
