@@ -2,14 +2,14 @@
 # ocb-manifest.yaml. Build from the REPO ROOT:
 #   docker build -t avuru-obs-agent -f sensor/agent/Dockerfile .
 # The builder version matches the component line in the manifest; mixed lines
-# are unsupported. This distro tracks CONTRIB (0.159.0), independently of the
-# gateway's 0.154.0 — see the manifest header for why that is safe.
+# are unsupported. This distro may track a different line from the gateway —
+# see the manifest header for why that is safe; today both are on 0.166.0.
 #
 # Cross-compiled, not emulated — see gateway/Dockerfile for the reasoning. This
 # manifest is the wider of the two, so it is also the slower: emulated, the
 # arm64 leg took over an hour of the v0.13.0 release.
-FROM --platform=$BUILDPLATFORM golang:1.25 AS build
-ARG OCB_VERSION=0.159.0
+FROM --platform=$BUILDPLATFORM golang:1.27 AS build
+ARG OCB_VERSION=0.166.0
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src

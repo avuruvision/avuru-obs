@@ -28,7 +28,11 @@ jobs:
           # Pinned: `latest` resolves the version via the GitHub API at run
           # time, which rate-limits on shared runners (observed failing a
           # docs-only PR) and silently drifts lint rules between runs.
-          version: v2.13.1
+          # v2.15.0, not v2.13.1: the older release binary cannot read the
+          # export data of the Go 1.27.4 toolchain setup-go now resolves
+          # ("export data version 5 is greater than maximum supported
+          # version 4"), so every hub job failed at typecheck from 2026-11.
+          version: v2.15.0
 
   # The in-repo gateway modules are separate Go modules that the hub job never
   # touches. Before this job they were only ever compiled — as a side effect of

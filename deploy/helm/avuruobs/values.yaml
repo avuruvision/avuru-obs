@@ -690,15 +690,16 @@ sensor:
   agent:
     enabled: true
     image:
-      # FIRST-PARTY, like the gateway — and for one reason: CVE-2026-56854
-      # (CRITICAL, golang.org/x/crypto/ssh) is fixed in NO collector release,
-      # so the stock contrib image cannot be made clean by any version bump.
-      # A distro we build can pin the floor; see sensor/agent/ocb-manifest.yaml,
-      # whose component set is exactly what sensor-config.yaml renders.
+      # FIRST-PARTY, like the gateway — and for one reason: only a distro we
+      # build can pin a dependency floor the day an advisory lands. The stock
+      # contrib image carried CVE-2026-56854 (CRITICAL, golang.org/x/crypto/ssh)
+      # on every line up to 0.159.0, with no bump that could clean it. See
+      # sensor/agent/ocb-manifest.yaml, whose component set is exactly what
+      # sensor-config.yaml renders.
       #
-      # It tracks the CONTRIB line (0.159.0), not the gateway's 0.154.0: the
-      # agent's only exporter is otlphttp to the gateway, so it writes no
-      # ClickHouse and moving it re-runs no DDL contract freeze.
+      # It may track a different collector line from the gateway (today both
+      # are on 0.166.0): the agent's only exporter is otlphttp to the gateway,
+      # so it writes no ClickHouse and moving it re-runs no DDL contract freeze.
       #
       # The stock image still works as an override if you would rather run
       # upstream — `otel/opentelemetry-collector-contrib:0.159.0` accepts this
