@@ -6,11 +6,8 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import type { AIGatewayKey, AIPolicy, CreatedAIGatewayKey } from "@/lib/api-types";
 import { useCreateAIGatewayKey, useRevokeAIGatewayKey, useRotateAIGatewayKey, useAIGatewayPolicy, useSetAIGatewayPolicy } from "@/hooks/use-ai-gateway";
-import { AIPolicyForm } from "./ai-policy-form";
+import { AIPolicyForm, Field, inputClass, parseLimit } from "./ai-policy-form";
 import { errMessage } from "./ai-workloads-tab";
-
-const inputClass =
-  "h-11 w-full rounded-lg border border-neutral bg-base-100 px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary";
 
 // RevealPanel shows the raw key ONCE. The hub stores only a prefix and the
 // gateway's id, so there is no second chance — the copy affordance and the
@@ -39,7 +36,7 @@ export function RevealPanel({ created, inferenceUrl, onDone }: { created: Create
         <code className="min-w-0 flex-1 break-all font-mono text-xs" data-testid="ai-key-secret">{created.key}</code>
         <CopyButton value={created.key} label="Copy" ariaLabel="Copy gateway key" className="min-h-11 px-2" />
       </div>
-      <div><Button type="button" variant="secondary" size="sm" className="max-lg:h-11 max-lg:px-3" onClick={onDone}>Done</Button></div>
+      <div><Button type="button" variant="secondary" size="touch" onClick={onDone}>Done</Button></div>
     </div>
   );
 }
@@ -48,13 +45,23 @@ export function IssueKeyForm({ workloadId, onCreated }: { workloadId: string; on
   const create = useCreateAIGatewayKey(workloadId);
   const [name, setName] = useState("");
   const [days, setDays] = useState("");
+  const [daysError, setDaysError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
+  // Runs before the policy is read: a bad expiry blocks the issue, it is
+  // never turned into "never expires".
+  function checkDays(): boolean {
+    const r = parseLimit(days, { integer: true, min: 1 });
+    setDaysError(r.error);
+    return !!r.error;
+  }
   async function submit(policy: AIPolicy) {
     setError(null);
     try {
-      const d = Number(days);
-      const res = await create.mutateAsync({ name: name.trim(), expiresInDays: days.trim() === "" || !Number.isFinite(d) ? undefined : d, policy });
+      const res = await create.mutateAsync({ name: name.trim(), expiresInDays: parseLimit(days, { integer: true, min: 1 }).value, policy });
       onCreated(res);
+      // The raw key now lives only in the parent's reveal state, not in the
+      // mutation cache.
+      create.reset();
       setName(""); setDays("");
     } catch (e) {
       setError(errMessage(e, "Failed to issue key"));
@@ -63,15 +70,15 @@ export function IssueKeyForm({ workloadId, onCreated }: { workloadId: string; on
   return (
     <div className="flex flex-col gap-3 border-t border-neutral pt-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">Key name
-          <input className={inputClass} value={name} maxLength={200} placeholder="prod" onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">Expires in (days)
-          <input className={inputClass} inputMode="numeric" value={days} placeholder="never" onChange={(e) => setDays(e.target.value)} />
-        </label>
+        <Field label="Key name">
+          {(a) => <input {...a} className={inputClass} value={name} maxLength={200} placeholder="prod" onChange={(e) => setName(e.target.value)} />}
+        </Field>
+        <Field label="Expires in (days)" error={daysError}>
+          {(a) => <input {...a} className={inputClass} inputMode="numeric" value={days} placeholder="never" onChange={(e) => { setDays(e.target.value); setDaysError(undefined); }} />}
+        </Field>
       </div>
-      <AIPolicyForm value={{ allowedModels: [] }} onSubmit={submit} submitLabel="Issue key" pending={create.isPending || name.trim() === ""} inline />
-      {error && <p className="text-xs text-error" data-testid="ai-gateway-error">{error}</p>}
+      <AIPolicyForm value={{ allowedModels: [] }} onSubmit={submit} submitLabel="Issue key" pending={create.isPending || name.trim() === ""} inline extraError={checkDays} />
+      {error && <p role="alert" className="text-xs text-error" data-testid="ai-gateway-error">{error}</p>}
     </div>
   );
 }
@@ -79,7 +86,7 @@ export function IssueKeyForm({ workloadId, onCreated }: { workloadId: string; on
 export function KeyRow({ k, workloadId, onCreated }: { k: AIGatewayKey; workloadId: string; onCreated: (k: CreatedAIGatewayKey) => void }) {
   const revoke = useRevokeAIGatewayKey(workloadId);
   const rotate = useRotateAIGatewayKey(workloadId);
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<"rotate" | "revoke" | null>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const policy = useAIGatewayPolicy(workloadId, editing ? k.id : null);
@@ -87,7 +94,8 @@ export function KeyRow({ k, workloadId, onCreated }: { k: AIGatewayKey; workload
   const active = k.state === "active";
   async function run(fn: () => Promise<unknown>, fallback: string) {
     setError(null);
-    try { await fn(); } catch (e) { setError(errMessage(e, fallback)); setConfirm(false); }
+    try { await fn(); } catch (e) { setError(errMessage(e, fallback)); }
+    setConfirm(null);
   }
   return (
     <li className="flex flex-col gap-2 p-3">
@@ -98,27 +106,35 @@ export function KeyRow({ k, workloadId, onCreated }: { k: AIGatewayKey; workload
         </div>
         {active && (
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="ghost" size="sm" className="max-lg:h-11 max-lg:px-3" onClick={() => setEditing((v) => !v)}>Policy</Button>
-            <Button type="button" variant="ghost" size="sm" className="max-lg:h-11 max-lg:px-3" disabled={rotate.isPending} onClick={() => run(async () => onCreated(await rotate.mutateAsync(k.id)), "Failed to rotate")}>Rotate</Button>
+            <Button type="button" variant="ghost" size="touch" aria-label={`Edit policy of key ${k.name}`} onClick={() => setEditing((v) => !v)}>Policy</Button>
             {confirm ? (
               <>
-                <Button type="button" variant="danger" size="sm" className="max-lg:h-11 max-lg:px-3" disabled={revoke.isPending} onClick={() => run(() => revoke.mutateAsync(k.id), "Failed to revoke")}>Revoke</Button>
-                <Button type="button" variant="ghost" size="sm" className="max-lg:h-11 max-lg:px-3" onClick={() => setConfirm(false)}>Cancel</Button>
+                <Button type="button" variant="danger" size="touch" disabled={revoke.isPending || rotate.isPending}
+                  aria-label={`Confirm ${confirm} key ${k.name}`}
+                  onClick={() => confirm === "revoke"
+                    ? run(() => revoke.mutateAsync(k.id), "Failed to revoke")
+                    : run(async () => { onCreated(await rotate.mutateAsync(k.id)); rotate.reset(); }, "Failed to rotate")}>
+                  {confirm === "revoke" ? "Revoke" : "Rotate"}
+                </Button>
+                <Button type="button" variant="ghost" size="touch" aria-label={`Cancel ${confirm} of key ${k.name}`} onClick={() => setConfirm(null)}>Cancel</Button>
               </>
             ) : (
-              <Button type="button" variant="ghost" size="sm" className="max-lg:h-11 max-lg:px-3" onClick={() => setConfirm(true)}>Revoke</Button>
+              <>
+                <Button type="button" variant="ghost" size="touch" aria-label={`Rotate key ${k.name}`} onClick={() => setConfirm("rotate")}>Rotate</Button>
+                <Button type="button" variant="ghost" size="touch" aria-label={`Revoke key ${k.name}`} onClick={() => setConfirm("revoke")}>Revoke</Button>
+              </>
             )}
           </div>
         )}
       </div>
       {editing && policy.isError && (
-        <p className="text-xs text-error" data-testid="ai-gateway-error">{errMessage(policy.error, "Failed to load the policy")}</p>
+        <p role="alert" className="text-xs text-error" data-testid="ai-gateway-error">{errMessage(policy.error, "Failed to load the policy")}</p>
       )}
       {editing && policy.data && (
         <AIPolicyForm key={JSON.stringify(policy.data)} value={policy.data} submitLabel="Save policy" pending={setPolicy.isPending}
           onSubmit={(p) => run(async () => { await setPolicy.mutateAsync(p); setEditing(false); }, "Failed to save policy")} />
       )}
-      {error && <p className="text-xs text-error" data-testid="ai-gateway-error">{error}</p>}
+      {error && <p role="alert" className="text-xs text-error" data-testid="ai-gateway-error">{error}</p>}
     </li>
   );
 }

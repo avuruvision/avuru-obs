@@ -9,11 +9,21 @@ import { ApiError } from "@/lib/api";
 import type { AIWorkload, AIWorkloadKind } from "@/lib/api-types";
 import { useAIGatewayStatus, useAIWorkloads, useCreateAIWorkload, useDeleteAIWorkload } from "@/hooks/use-ai-gateway";
 
-const inputClass =
-  "h-11 w-full rounded-lg border border-neutral bg-base-100 px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary";
+import { inputClass } from "./ai-policy-form";
 
 export function errMessage(e: unknown, fallback: string): string {
   return e instanceof ApiError ? e.message : fallback;
+}
+
+// A failed read is reported in the hub's or gateway's own words and is never
+// drawn as an empty list: "No keys yet" after a 502 would invite the admin to
+// act on data they could not see.
+export function ReadError({ error, fallback }: { error: unknown; fallback: string }) {
+  return (
+    <p role="alert" className="text-xs text-error" data-testid="ai-gateway-error">
+      {errMessage(error, fallback)}
+    </p>
+  );
 }
 
 export function AIWorkloadsTab() {
@@ -28,7 +38,9 @@ export function AIWorkloadsTab() {
           <CardTitle>Workloads</CardTitle>
           <span className="text-xs text-muted">applications, agents and runners this project registered</span>
         </CardHeader>
-        {rows.length === 0 ? (
+        {workloads.isError ? (
+          <div className="p-4"><ReadError error={workloads.error} fallback="Could not load the workloads." /></div>
+        ) : workloads.isLoading ? null : rows.length === 0 ? (
           <EmptyState icon={Bot} title="No workloads registered">
             Register an application, agent or runner below. Each one gets its own gateway keys, budget and model allowlist.
           </EmptyState>
@@ -37,7 +49,7 @@ export function AIWorkloadsTab() {
             <table className="table-dense w-full text-sm" data-testid="ai-workloads">
               <thead>
                 <tr className="border-y border-neutral text-left">
-                  <th>Name</th><th>Kind</th><th>Owner</th><th className="max-lg:hidden">Environment</th><th className="text-right max-lg:hidden">Registered</th><th />
+                  <th>Name</th><th>Kind</th><th>Owner</th><th className="max-lg:hidden">Environment</th><th className="text-right max-lg:hidden">Registered</th><th><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -88,13 +100,13 @@ function WorkloadRow({ w }: { w: AIWorkload }) {
       <td className="text-right">
         {confirm ? (
           <span className="inline-flex gap-2">
-            <Button type="button" variant="danger" size="sm" className="max-lg:h-11 max-lg:px-3" onClick={remove} disabled={del.isPending}>Delete</Button>
-            <Button type="button" variant="ghost" size="sm" className="max-lg:h-11 max-lg:px-3" onClick={() => setConfirm(false)}>Cancel</Button>
+            <Button type="button" variant="danger" size="touch" aria-label={`Confirm delete workload ${w.name}`} onClick={remove} disabled={del.isPending}>Confirm delete</Button>
+            <Button type="button" variant="ghost" size="touch" aria-label={`Cancel deleting workload ${w.name}`} onClick={() => setConfirm(false)}>Cancel</Button>
           </span>
         ) : (
-          <Button type="button" variant="ghost" size="sm" className="max-lg:h-11 max-lg:px-3" onClick={() => setConfirm(true)}>Delete</Button>
+          <Button type="button" variant="ghost" size="touch" aria-label={`Delete workload ${w.name}`} onClick={() => setConfirm(true)}>Delete</Button>
         )}
-        {error && <div className="text-xs text-error" data-testid="ai-gateway-error">{error}</div>}
+        {error && <div role="alert" className="text-xs text-error" data-testid="ai-gateway-error">{error}</div>}
       </td>
     </tr>
   );
@@ -136,8 +148,8 @@ function RegisterForm() {
         <input className={inputClass} value={environment} maxLength={200} placeholder="prod" onChange={(e) => setEnvironment(e.target.value)} />
       </label>
       <div className="sm:col-span-2 lg:col-span-5 flex items-center gap-3">
-        <Button type="submit" variant="primary" size="sm" className="max-lg:h-11 max-lg:px-3" disabled={create.isPending || name.trim() === ""}>Register</Button>
-        {error && <span className="text-xs text-error" data-testid="ai-gateway-error">{error}</span>}
+        <Button type="submit" variant="primary" size="touch" disabled={create.isPending || name.trim() === ""}>Register</Button>
+        {error && <span role="alert" className="text-xs text-error" data-testid="ai-gateway-error">{error}</span>}
       </div>
     </form>
   );
