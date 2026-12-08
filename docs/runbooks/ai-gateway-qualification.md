@@ -1,7 +1,9 @@
 # AI gateway qualification — Bifrost v2.2.1
 
 Spec: `design/2026-09-22-ai-gateway.md`. Re-run on every Bifrost bump:
-`make e2e-aigateway && make e2e-aigateway-content-on`.
+`make e2e-aigateway && make e2e-aigateway-content-on`, then
+`make e2e-aigateway-attribution && make e2e-aigateway-auth` (the hub-managed
+path, with governance auth off and on).
 
 - Image: `maximhq/bifrost@sha256:a8942692af7b4b89196cd8fc33653b7353488dfd58b24078fe793b8574a8084b` (manifest list; see `agent_docs/tech_stack.md`)
 - Bifrost version string reported at boot: `v2.2.1` (boot-banner ASCII art and `GET /api/version` both report `v2.2.1`, matching the pinned digest)
@@ -35,8 +37,11 @@ Spec: `design/2026-09-22-ai-gateway.md`. Re-run on every Bifrost bump:
 | 22 | Management API admin authentication (mechanism: **basic**) | plan 3 client | PASS | Task 12 step 1 probe, this document |
 | 23 | Config file read-only inside the data volume | plan 2 chart (Secret subPath mount) | PASS | Task 4 step 6 fact 1 |
 | 24 | Custom `network_config.base_url` on a stock provider | plan 1 only (mock) | PASS | Task 4 step 6 fact 4 |
+| 25 | Key update semantics: a policy written through the hub replaces the held one (restrict, lift, clear budget, clear limits) | plan 3 policy | PASS (2026-12-08, after the fix) | `TestAIGatewayGovernance_PolicyWritesTakeEffect`; shapes under "Virtual-key update" below |
+| 26 | Every management route on the inference port refuses a caller without the admin credentials (governance auth on, as the chart ships it) | chart management mode | PASS, with one finding | `TestAIGatewayAuth_ManagementRoutesRefuseUnauthenticated` under `make e2e-aigateway-auth`; finding **F-oauth2-register** below |
+| 27 | Upgrade path: chart config changes against an existing SQLite store (e.g. providers edited after install) | operators editing the release | **OPEN** (parked, final-review ruling I7) | not qualified: operators editing provider config post-install may see no effect until it is |
 
-Every row required by plans 2–4 is PASS, or carries a stated non-blocking gap (row 2 / G-stream-usage-race).
+Every row required by plans 2–4 is PASS, or carries a stated non-blocking gap (row 2 / G-stream-usage-race). Row 26 carries a finding (F-oauth2-register) awaiting a decision; row 27 is open by ruling (final review I7, parked).
 
 ## Recorded shapes (plans 2–4 build on these)
 
@@ -103,6 +108,53 @@ for plan 3's admin client):
   refuses to create an already-expired key (`400 "expires_at must be a
   future timestamp"`). To exercise the expired-key path, create a key that
   expires a couple of seconds out and wait for it to lapse.
+
+### Virtual-key update (`PUT /api/governance/virtual-keys/{id}`)
+
+Read at tag `transports/v2.2.1`
+(`transports/bifrost-http/handlers/governance.go`, `UpdateVirtualKeyRequest`
+and `updateVirtualKey`; the binary pins `framework v1.7.1` and
+`plugins/governance v1.8.1`) and confirmed against the running image on
+2026-12-08:
+
+- An **absent or null field means "leave unchanged"**, for
+  `allow_all_providers`, `provider_configs`, `budgets` and `rate_limit` alike.
+- `provider_configs` and `budgets`, when present, **replace** the stored set:
+  `[]` removes them. A budget whose `reset_duration` matches a stored one
+  keeps its usage.
+- `rate_limit: {}` (no field set) removes the limit; a `rate_limit` with any
+  field set replaces all four fields (an unset one is cleared).
+- Under `allow_all_providers: true`, provider configs "remain optional
+  overrides": a provider that has one is still held to its `allowed_models`
+  (`framework/grant/permit.go`, `WithAllowAllProviders`). Lifting an allowlist
+  therefore needs `provider_configs: []` too.
+- `expires_at: ""` clears an expiry (not used by the hub).
+
+What the hub's first policy body did against the live gateway (it omitted
+every empty field):
+
+```
+A. open key, then {"provider_configs":[openai:[gpt-4o], anthropic:[gpt-4o]]}
+   held: allow_all_providers=true, both configs; gpt-4o-mini -> 403
+B. then {"allow_all_providers":true}            (the "lift")
+   held: unchanged;                              gpt-4o-mini -> 403
+C. key with budget 5 and 1000 req/min, then {"allow_all_providers":true}
+   held: budgets=[5], request_max_limit=1000     (nothing cleared)
+D. same key, {"allow_all_providers":true,"provider_configs":[],"budgets":[],"rate_limit":{}}
+   held: budgets=[], no rate limit
+```
+
+The hub now sends the D shape for an open policy and
+`allow_all_providers: false` with one config per provider for an allowlist,
+then reads the key back.
+
+**Key values are not masked at v2.2.1.** `GET /api/governance/virtual-keys`
+and `.../{id}` return every key's `value` in clear, and `redact_values=true`
+is ignored (it arrived in v2.8.0; the live gateway returned the full
+`sk-bf-...` value with it set). The hub therefore never decodes a value
+outside a create, looks keys up by exact name (`search=<name>&limit=10`)
+instead of listing them, and sends `redact_values=true` anyway so a bump needs
+no change.
 
 ### Rejection codes
 
@@ -246,11 +298,44 @@ $ curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer probe-pw-1'
   `deploy/compose/aigateway/bifrost.config.auth-probe.json` deleted; it was
   never committed.
 
+### Management routes with governance auth on (`make e2e-aigateway-auth`, 2026-12-08)
+
+Config: `deploy/compose/aigateway/bifrost.config.auth.json` (the attributed
+config with `governance.auth_config.is_enabled: true`, as the chart renders
+it; `logs_store` disabled, as the chart ships it).
+
+- **401 without credentials:** every governance route probed
+  (`virtual-keys` list/get/create/update/delete/rotate, `budgets`,
+  `rate-limits`, `teams`, `customers`, `model-configs`, `providers`,
+  `pricing-overrides`), `/api/providers` (list, get, create, update, keys),
+  `/api/keys`, `/api/models`, `/api/models/catalog`, `/api/config` (GET, PUT,
+  metadata), `/api/proxy-config`, `/api/pricing/force-sync`, `/api/plugins`
+  (list, loaded, get, create, update, delete), `/api/mcp/clients`,
+  `/api/mcp/client`, `/api/mcp/sessions`, `/api/oauth2/sessions`,
+  `/api/prompt-repo/prompts`, `/api/feature-flags`, `/api/notifications`,
+  `/api/session/ws-ticket`, `/api/cache/clear/{id}`, `/metrics`.
+- **Not registered** under the chart's config: the logging routes
+  (`/api/logs*`, `/api/mcp-logs*`), since `logs_store` is off. Bifrost's
+  dashboard registers a catch-all GET last, so an unknown GET path answers
+  200 with the dashboard's HTML shell, with or without credentials; the probe
+  checks these routes answer byte-for-byte like a path that does not exist.
+  At v2.2.1 the logging handler is registered with the same API middleware as
+  the others (`server.go`, `RegisterAPIRoutes`), so it would be gated if the
+  log store were turned on; that configuration is not exercised.
+- **Public by design:** `/health`, `/api/version`,
+  `/api/session/is-auth-enabled` (200); `/api/governance/virtual-keys/quota`
+  (self-service, the virtual key is the credential: 401 without one);
+  `/.well-known/*` (404, OAuth discovery off).
+- Inference keeps working with only `x-bf-vk` (200), and the hub manages the
+  gateway through HTTP Basic (the governance suite passes in this mode).
+
 ## Gaps
 
 | Id | Capability | Blocking? | Consequence |
 |---|---|---|---|
 | G-stream-usage-race | Streaming chat spans reliably carrying usage (row 2) | No — non-blocking for the integration as a whole; load-bearing for plan 4's classification | ~20% of streaming chat completions export a span with only request-side attributes and none of the response-side ones (`gen_ai.response.*`, `gen_ai.usage.*`, `finish_reason`), permanently (not a flush-timing race — re-querying up to 30s later never recovers the attributes), even though the client always receives the full usage chunk over SSE. Non-streaming usage was 100% reliable across every full-suite run. Plan 4 must treat a streaming span with missing usage as "unknown" (its existing rule for missing usage generally) rather than assume streaming usage is always present; this is reported to Bifrost upstream, not forked around |
+| F-oauth2-register | Nothing writes to the gateway's store without the admin credentials | **Finding, not fixed** (2026-12-08; NetworkPolicy or design change is the controller's decision) | `POST /oauth2/register` (MCP OAuth dynamic client registration) is registered with no middleware at v2.2.1 (`mcpoauth2issuance.go`: "These routes are public") and is not gated on OAuth mode either: with governance auth on and OAuth discovery off (404), a well-formed body answered **201** three times and wrote three client rows to Bifrost's SQLite store. A client alone grants nothing (the authorization step needs a consent flow), but anything that can reach the gateway Service can add rows without bound. `/oauth2/authorize` and `/oauth2/token` are reachable the same way (400 on a malformed request) |
+| G-store-busy-after-restart | Writes right after a gateway restart | No | For a few seconds after Bifrost restarts, while its startup writes run, a key update can fail `500 "Failed to update virtual key: database is locked"` though reads already answer. The hub reports it as a 502 carrying that message; retrying succeeds. Seen in both fresh-stack runs of the policy e2e (`RECORD gateway store busy`), never outside that window (6/6 direct updates succeeded otherwise) |
 
 No `G-pricing`: the budget test (`TestAIGatewayQual_BudgetBlocksAndPersists`)
 passed cleanly against the real pricing catalog fetched at boot (12,574
@@ -291,6 +376,10 @@ runs — a ~9-token `gpt-4o` call priced at `$0.0001` and correctly tripped a
   password does not work. Inference (`/v1/chat/completions` etc., gated by
   `x-bf-vk`) is unaffected by this setting either way. Plan 3's admin client
   must send `Authorization: Basic base64(admin_username:admin_password)`.
+
+- **Key updates are partial** (added 2026-12-08): an absent field in
+  `PUT /api/governance/virtual-keys/{id}` means "unchanged", so the hub sends
+  the whole policy every time and reads it back (see "Virtual-key update").
 
 A gap that would require changing Bifrost is reported here and to the spec's
 author. It does not start a fork.
