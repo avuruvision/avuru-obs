@@ -34,7 +34,7 @@ async function stubBase(page: Page, aiGateway: boolean) {
 }
 
 type Workload = { id: string; project: string; name: string; kind: string; createdAt: string; updatedAt: string };
-type Key = { id: string; workloadId: string; name: string; prefix: string; state: string; createdAt: string; updatedAt: string };
+type Key = { id: string; workloadId: string; name: string; prefix: string; state: string; createdAt: string; updatedAt: string; expiresAt?: string; expired?: boolean };
 
 async function stubGateway(page: Page, opts: { createKeyStatus?: number } = {}) {
   const workloads: Workload[] = [];
@@ -156,6 +156,67 @@ test.describe("AI gateway management", () => {
     const warning = page.getByTestId("ai-key-warning");
     await expect(warning).toContainText("previous key is still active");
     await expect(warning).toContainText("gateway timed out");
+  });
+
+  test("a key past its expiry says expired, in the list and beside its spend", async ({ page }) => {
+    await stubBase(page, true);
+    const s = await stubGateway(page);
+    const now = "2026-09-22T10:00:00Z";
+    s.workloads.push({ id: "wl-x", project: "payments", name: "x", kind: "agent", createdAt: now, updatedAt: now });
+    // The hub keeps the state "active" (the key is still revocable and
+    // rotatable) and flags it expired; the screen must not draw it as live.
+    s.keys.push({ id: "key-old", workloadId: "wl-x", name: "lapsed", prefix: "sk-bf-old-00", state: "active", createdAt: now, updatedAt: now, expiresAt: "2026-10-22T10:00:00Z", expired: true });
+    s.keys.push({ id: "key-new", workloadId: "wl-x", name: "current", prefix: "sk-bf-new-00", state: "active", createdAt: now, updatedAt: now });
+    await page.route("**/api/v1/ai/workloads/*/usage", (route) =>
+      route.fulfill({ json: { keys: [
+        { keyId: "key-old", name: "lapsed", spentUsd: 2, expired: true },
+        { keyId: "key-new", name: "current", spentUsd: 1 },
+      ], source: "gateway" } }),
+    );
+    await page.goto("/ai?project=payments");
+    await page.getByRole("tab", { name: "Access & budgets" }).click();
+    await page.getByLabel("Workload").selectOption("wl-x");
+
+    const rows = page.getByTestId("ai-keys").getByRole("listitem");
+    const lapsed = rows.filter({ hasText: "lapsed" });
+    await expect(lapsed.getByTestId("ai-key-expired")).toHaveText("expired");
+    await expect(lapsed).toContainText("expired " + new Date("2026-10-22T10:00:00Z").toLocaleDateString("en-US"));
+    await expect(lapsed).not.toContainText("expires");
+    await expect(rows.filter({ hasText: "current" }).getByTestId("ai-key-expired")).toHaveCount(0);
+    // Still revocable and rotatable.
+    await expect(page.getByRole("button", { name: "Rotate key lapsed" })).toBeVisible();
+
+    const usage = page.getByTestId("ai-usage");
+    await expect(usage.getByRole("listitem").filter({ hasText: "lapsed" }).getByTestId("ai-key-expired")).toBeVisible();
+    await expect(usage.getByRole("listitem").filter({ hasText: "current" }).getByTestId("ai-key-expired")).toHaveCount(0);
+  });
+
+  test("a rotation the hub could not record says so beside the new secret", async ({ page }) => {
+    await stubBase(page, true);
+    const s = await stubGateway(page);
+    const now = "2026-09-22T10:00:00Z";
+    s.workloads.push({ id: "wl-x", project: "payments", name: "x", kind: "agent", createdAt: now, updatedAt: now });
+    s.keys.push({ id: "key-old", workloadId: "wl-x", name: "prod", prefix: "sk-bf-old-00", state: "active", createdAt: now, updatedAt: now });
+    await page.route("**/api/v1/ai/workloads/*/keys/*/rotate", (route) =>
+      route.fulfill({
+        status: 201,
+        json: {
+          id: "key-new", workloadId: "wl-x", name: "prod", prefix: RAW_KEY.slice(0, 12), state: "active",
+          createdAt: now, updatedAt: now, key: RAW_KEY, policy: { allowedModels: [] },
+          oldKeyRevoked: true, warning: "the previous key was revoked at the gateway, but the hub could not record it",
+        },
+      }),
+    );
+    await page.goto("/ai?project=payments");
+    await page.getByRole("tab", { name: "Access & budgets" }).click();
+    await page.getByLabel("Workload").selectOption("wl-x");
+    await page.getByRole("button", { name: "Rotate key prod" }).click();
+    await page.getByRole("button", { name: "Confirm rotate key prod" }).click();
+    await expect(page.getByTestId("ai-key-secret")).toHaveText(RAW_KEY);
+    const warning = page.getByTestId("ai-key-warning");
+    await expect(warning).toContainText("could not record it");
+    await expect(warning).toContainText("Revoke it again");
+    await expect(warning).not.toContainText("still active");
   });
 
   test("a key whose spend could not be read shows the error, not zero", async ({ page }) => {

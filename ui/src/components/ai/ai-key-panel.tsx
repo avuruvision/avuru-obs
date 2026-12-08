@@ -23,6 +23,14 @@ export function RevealPanel({ created, inferenceUrl, onDone }: { created: Create
           <span className="break-all font-mono">{inferenceUrl ?? "the gateway"}</span>.
         </span>
       </p>
+      {created.oldKeyRevoked === true && created.warning && (
+        <p role="alert" className="flex items-start gap-2 rounded-lg border border-warning/60 bg-warning/10 p-2 text-xs font-medium" data-testid="ai-key-warning">
+          <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
+          <span>
+            The previous key is revoked at the gateway, but this screen could not record it. Revoke it again from the list below to update its state.
+          </span>
+        </p>
+      )}
       {created.oldKeyRevoked === false && (
         <p role="alert" className="flex items-start gap-2 rounded-lg border border-error/60 bg-error/10 p-2 text-xs font-medium" data-testid="ai-key-warning">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-error" aria-hidden />
@@ -83,6 +91,15 @@ export function IssueKeyForm({ workloadId, onCreated }: { workloadId: string; on
   );
 }
 
+// An active key past its expiry is refused by the gateway: say "expired",
+// never draw it as active. It stays revocable and rotatable.
+export function KeyStateBadge({ k }: { k: { state: string; expired?: boolean } }) {
+  if (k.state === "active" && k.expired) {
+    return <span className="shrink-0 rounded border border-warning/60 bg-warning/10 px-1.5 text-[11px] uppercase tracking-wide" data-testid="ai-key-expired">expired</span>;
+  }
+  return <span className="shrink-0 rounded bg-base-300 px-1.5 text-[11px] uppercase tracking-wide">{k.state}</span>;
+}
+
 export function KeyRow({ k, workloadId, onCreated }: { k: AIGatewayKey; workloadId: string; onCreated: (k: CreatedAIGatewayKey) => void }) {
   const revoke = useRevokeAIGatewayKey(workloadId);
   const rotate = useRotateAIGatewayKey(workloadId);
@@ -101,8 +118,8 @@ export function KeyRow({ k, workloadId, onCreated }: { k: AIGatewayKey; workload
     <li className="flex flex-col gap-2 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-sm font-medium">{k.name} <span className="ml-1 rounded bg-base-300 px-1.5 text-[11px] uppercase tracking-wide">{k.state}</span></span>
-          <span className="text-xs text-muted"><span className="font-mono">{k.prefix}…</span> · created {new Date(k.createdAt).toLocaleDateString()}{k.expiresAt ? ` · expires ${new Date(k.expiresAt).toLocaleDateString()}` : ""}</span>
+          <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium"><span className="truncate">{k.name}</span><KeyStateBadge k={k} /></span>
+          <span className="text-xs text-muted"><span className="font-mono">{k.prefix}…</span> · created {new Date(k.createdAt).toLocaleDateString()}{k.expiresAt ? ` · ${k.expired ? "expired" : "expires"} ${new Date(k.expiresAt).toLocaleDateString()}` : ""}</span>
         </div>
         {active && (
           <div className="flex flex-wrap gap-2">

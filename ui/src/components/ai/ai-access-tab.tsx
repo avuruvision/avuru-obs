@@ -5,7 +5,7 @@ import { KeyRound } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CreatedAIGatewayKey } from "@/lib/api-types";
 import { useAIGatewayKeys, useAIGatewayStatus, useAIWorkloadUsage, useAIWorkloads } from "@/hooks/use-ai-gateway";
-import { IssueKeyForm, KeyRow, RevealPanel } from "./ai-key-panel";
+import { IssueKeyForm, KeyRow, KeyStateBadge, RevealPanel } from "./ai-key-panel";
 import { ReadError } from "./ai-workloads-tab";
 
 const selectClass =
@@ -60,7 +60,7 @@ export function AIAccessTab() {
               <ul className="mt-2 flex flex-col gap-1 text-sm" data-testid="ai-usage">
                 {usage.data!.keys.map((u) => (
                   <li key={u.keyId} className="flex flex-wrap justify-between gap-2">
-                    <span className="min-w-0 break-words">{u.name}</span>
+                    <span className="flex min-w-0 flex-wrap items-center gap-1.5"><span className="min-w-0 break-words">{u.name}</span>{u.expired && <KeyStateBadge k={{ state: "active", expired: true }} />}</span>
                     {u.error ? <span className="min-w-0 break-words text-xs text-error" data-testid="ai-usage-error">Spend unavailable: {u.error}</span>
                       : <span className="font-mono">{u.spentUsd.toFixed(4)} USD{u.budgetUsd !== undefined ? ` of ${u.budgetUsd} USD` : ""}</span>}
                   </li>
