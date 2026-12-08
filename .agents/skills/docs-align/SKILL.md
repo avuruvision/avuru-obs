@@ -112,5 +112,10 @@ Optional visual check: `npm start` (EN) / `npm run start:fr` (FR) — verify
 - [ ] roadmap.mdx EN + FR badge flipped (if milestone changed)
 - [ ] reference/api.mdx matches router.go (if API changed)
 - [ ] releases.mdx EN + FR updated (if release cut)
+- [ ] If a release was cut: `CHART_VERSION` in `src/components/installCommands.ts`
+      names it (after `helm show chart oci://ghcr.io/avuruvision/charts/avuruobs
+      --version X.Y.Z` answers), and the version in the first paragraph of
+      status.mdx and of compare/index.mdx, EN + FR, names it too. These three
+      stayed on v0.16.0 and v0.18.0 through v0.20.0 because nothing listed them.
 - [ ] lint:docs + typecheck + build green
 - [ ] PR opened on avuru-obs-doc (deploy is automatic on merge)
