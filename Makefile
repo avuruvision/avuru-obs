@@ -1,6 +1,6 @@
 # Thin root dispatcher ONLY — build logic lives in each component
 # (agent_docs/development.md). Keep it that way.
-.PHONY: hub ui ui-image gateway-image agent-image check helm-check e2e e2e-compat e2e-helm e2e-ui dev dev-clean version version-set notices sync-hub-chart e2e-aigateway e2e-aigateway-content-on e2e-aigateway-attribution
+.PHONY: hub ui ui-image gateway-image agent-image check helm-check e2e e2e-compat e2e-helm e2e-ui dev dev-clean version version-set notices sync-hub-chart e2e-aigateway e2e-aigateway-content-on e2e-aigateway-attribution e2e-aigateway-auth
 
 COMPOSE := docker compose -f deploy/compose/docker-compose.yaml
 
@@ -183,6 +183,26 @@ e2e-aigateway-attribution:
 		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
 		AVURUOBS_E2E_COMPOSE_ARGS="$(AIGATEWAY_COMPOSE_ARGS)" \
 		go test -tags=e2e -count=1 -v -run 'AIGatewayAttribution|AIGatewayGovernance' ./... ; rc=$$? ; \
+	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
+
+# The chart's management mode: Bifrost governance auth ON (HTTP Basic), the
+# hub holding the admin credentials. Runs the attribution and governance
+# suites through it, plus the probe that every management route sharing the
+# inference port refuses a caller without those credentials.
+e2e-aigateway-auth: export AVURUOBS_AUTH_ADMIN_PASSWORD := e2e-admin-pw
+e2e-aigateway-auth: export AVURUOBS_AIGATEWAY_CONFIG := bifrost.config.auth.json
+e2e-aigateway-auth: export AVURUOBS_AIGATEWAY_ADMIN_USERNAME := avuru-hub
+e2e-aigateway-auth: export AVURUOBS_AIGATEWAY_ADMIN_PASSWORD := e2e-gateway-admin-pw
+e2e-aigateway-auth:
+	$(AIGATEWAY_COMPOSE) down -v --remove-orphans
+	$(AIGATEWAY_COMPOSE) up -d --build --wait clickhouse hub
+	$(AIGATEWAY_COMPOSE) up -d --build gateway mockllm ai-gateway
+	cd e2e && AVURUOBS_E2E_AIGATEWAY=1 AVURUOBS_E2E_AIGATEWAY_ATTRIBUTION=1 \
+		AVURUOBS_E2E_AIGATEWAY_ADMIN=avuru-hub:e2e-gateway-admin-pw \
+		AVURUOBS_E2E_HUB_URL=http://localhost:18086 \
+		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
+		AVURUOBS_E2E_COMPOSE_ARGS="$(AIGATEWAY_COMPOSE_ARGS)" \
+		go test -tags=e2e -count=1 -v -run 'AIGatewayAttribution|AIGatewayGovernance|AIGatewayAuth' ./... ; rc=$$? ; \
 	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
 
 # Chart render assertions (lint + template matrix) — fast, no cluster.
