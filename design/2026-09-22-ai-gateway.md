@@ -153,7 +153,8 @@ A new in-repo processor, `aiattribution`, runs on that receiver's pipeline
 **before batch** (batch discards request context, and this processor needs it
 for the same reason `tenantfromauth` does):
 
-1. Reads Bifrost's `virtual_key_id` span attribute.
+1. Reads Bifrost's `bifrost.virtual_key.id` span attribute (the name the
+   qualification observed; see Deviations).
 2. Resolves it to `(project, workload, key)` through the hub's
    `POST /internal/v1/ai/gateway-keys/resolve`, guarded by the existing
    `AVURUOBS_INGEST_INTERNAL_TOKEN`, with the same positive-and-negative cache
@@ -182,7 +183,7 @@ type Adapter interface {
     Status(ctx context.Context) (Status, error)
     CreateKey(ctx context.Context, req CreateKeyRequest) (CreatedKey, error)
     RevokeKey(ctx context.Context, upstreamID string) error
-    ListKeys(ctx context.Context) ([]UpstreamKey, error)
+    FindKeyByName(ctx context.Context, name string) (UpstreamKey, error)
     GetPolicy(ctx context.Context, upstreamID string) (Policy, error)
     SetPolicy(ctx context.Context, upstreamID string, p Policy) error
     Usage(ctx context.Context, upstreamID string) (Usage, error)
@@ -198,10 +199,12 @@ Key creation is a two-phase write so an interrupted operation can be
 reconciled rather than retried blind: the hub inserts the key row as
 `pending` with a deterministic upstream name (`avuru:<project>:<workload>:<id>`),
 creates the virtual key, then marks the row `active` with the upstream id.
-Before any create, the handler reconciles pending rows against
-`ListKeys`: a pending row whose upstream twin exists becomes active; one
-whose twin does not is tombstoned. No second key is ever minted for a row that
-already has one.
+Before any create, the handler reconciles the workload's pending rows that are
+older than 60 seconds (a younger one may belong to a create still in flight),
+looking each one's twin up by its exact upstream name: a twin that exists is
+**revoked** upstream and the row marked revoked (its secret was never
+delivered, so it is never adopted); a row without a twin is tombstoned. No
+second key is ever minted for a row that already has one.
 
 Project-scoped routes under `/api/v1/ai`, gated on the module *and* the
 gateway flag:
@@ -315,9 +318,43 @@ scoping and is out of v1.
 - [ ] Plan 4 — managed usage, correlated traces, RTK exporter and the Efficiency view (written after plan 1 pins the exported span shape)
 - [ ] Plan 5 — bilingual docs, backup/restore runbook, capability matrix, single-instance and budget limitations (`docs-align`)
 
+## Deviations recorded during implementation
+
+Recorded 2026-12-08, after plan 3's final review; each one is what the code
+and the qualification runbook now say.
+
+- **Span attribute name.** Bifrost v2.2.1 exports the key id as
+  `bifrost.virtual_key.id`, not `virtual_key_id` as this AEP first assumed
+  (plan 1 qualification, row 6). The `aiattribution` processor reads the
+  former.
+- **The reconcile revokes, never adopts.** A pending row's upstream twin is
+  revoked and the row marked revoked: the twin's secret was never shown to
+  anyone, so adopting it would leave an active key nobody holds. The first
+  text of this AEP said the row "becomes active".
+- **The reconcile looks twins up by name, and only after a grace.** The
+  adapter's `ListKeys` became `FindKeyByName`: at v2.2.1 the gateway's key
+  list returns every key's secret unmasked (`redact_values` only arrived in
+  v2.8.0), so the hub asks for one exact name at a time instead. Rows younger
+  than 60 seconds are left alone so a concurrent create's fresh key is not
+  revoked under it.
+- **A policy write is read back.** At v2.2.1 an absent field in a key update
+  means "unchanged", so the hub sends the whole policy on every write
+  (allowlist, provider configs, budgets, rate limit, each with the empty value
+  that clears it) and answers with the policy read back from the gateway; a
+  gateway holding something other than what was sent is a 502 naming it.
+- **Rotation renews the lifetime.** The replacement key gets the old key's
+  lifetime counted from the rotation, not its deadline, so an expired key can
+  be rotated. A key past its expiry keeps the hub state `active` (the gateway
+  enforces expiry) and is flagged `expired` to the screen.
+- **A key the gateway lost counts as revoked** when it is revoked.
+- **Bounds.** At most 500 workloads per project and 20 live keys per
+  workload (409 past either); both list queries carry a LIMIT, the key list
+  ordering live keys first.
+
 ## Limits stated to users
 
 - One gateway replica per install; horizontal availability is not offered.
+- At most 500 workloads per project and 20 live keys per workload.
 - Budgets reject *new* requests once recorded spend reaches the limit;
   in-flight requests may overrun, and the overrun is shown.
 - Bifrost prices requests from its own model catalog, which it refreshes from
