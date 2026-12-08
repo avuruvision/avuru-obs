@@ -89,8 +89,24 @@ func (a *API) mintAIGatewayKey(ctx context.Context, st storage.Store, project st
 	return k, created.Secret, nil
 }
 
+// renewedExpiry is a rotation's expiry: the old key's LIFETIME (ExpiresAt -
+// CreatedAt) counted from now, never its deadline — a key rotated because it
+// is about to lapse, or already has, gets a full term (the gateway refuses to
+// create a key that is already expired). No expiry stays no expiry.
+func (a *API) renewedExpiry(old storage.AIGatewayKey) *time.Time {
+	if old.ExpiresAt == nil {
+		return nil
+	}
+	life := old.ExpiresAt.Sub(old.CreatedAt)
+	if life <= 0 {
+		return nil
+	}
+	t := a.now().Add(life).UTC()
+	return &t
+}
+
 // handleRotateAIGatewayKey mints a replacement with the old key's policy and
-// expiry, THEN revokes the old one — so the caller holds a working key before
+// lifetime, THEN revokes the old one — so the caller holds a working key before
 // the previous one stops. A revoke failure after a successful mint still
 // answers 201 with the new secret (shown once), oldKeyRevoked=false and a
 // warning; the old row stays active so it can be revoked again.
@@ -115,11 +131,11 @@ func (a *API) handleRotateAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 	if err != nil {
 		return aiGatewayError(err)
 	}
-	k, secret, err := a.mintAIGatewayKey(r.Context(), st, project, wl, old.Name, old.ExpiresAt, policy, identityUserID(r.Context()))
+	k, secret, err := a.mintAIGatewayKey(r.Context(), st, project, wl, old.Name, a.renewedExpiry(old), policy, identityUserID(r.Context()))
 	if err != nil {
 		return err
 	}
-	resp := createdAIGatewayKeyResponse{aiGatewayKeyDTO: toAIGatewayKeyDTO(k), Key: secret, Policy: policyFromAdapter(policy)}
+	resp := createdAIGatewayKeyResponse{aiGatewayKeyDTO: toAIGatewayKeyDTO(k, a.now()), Key: secret, Policy: policyFromAdapter(policy)}
 	revoked := true
 	if err := a.cfg.AIGateway.RevokeKey(r.Context(), old.UpstreamID); err != nil {
 		revoked = false

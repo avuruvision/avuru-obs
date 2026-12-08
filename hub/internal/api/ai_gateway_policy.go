@@ -119,6 +119,8 @@ type aiKeyUsageDTO struct {
 	Name      string   `json:"name"`
 	SpentUSD  float64  `json:"spentUsd"`
 	BudgetUSD *float64 `json:"budgetUsd,omitempty"`
+	// Expired: the key is past its expiry (see aiGatewayKeyDTO.Expired).
+	Expired bool `json:"expired,omitempty"`
 	// Error is set when the gateway could not answer for this key; the row is
 	// still listed so an outage never looks like zero spend.
 	Error string `json:"error,omitempty"`
@@ -152,7 +154,7 @@ func (a *API) handleAIWorkloadUsage(w http.ResponseWriter, r *http.Request) erro
 		if k.State != storage.AIGatewayKeyActive {
 			continue
 		}
-		row := aiKeyUsageDTO{KeyID: k.ID, Name: k.Name}
+		row := aiKeyUsageDTO{KeyID: k.ID, Name: k.Name, Expired: keyExpired(k, a.now())}
 		u, err := a.cfg.AIGateway.Usage(r.Context(), k.UpstreamID)
 		if err != nil {
 			row.Error = aiGatewayError(err).Error()

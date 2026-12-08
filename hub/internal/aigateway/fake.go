@@ -4,16 +4,18 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 )
 
 // FakeKey is one key the Fake holds.
 type FakeKey struct {
-	ID     string
-	Name   string
-	Secret string
-	Active bool
-	Policy Policy
-	Usage  Usage
+	ID        string
+	Name      string
+	Secret    string
+	Active    bool
+	Policy    Policy
+	Usage     Usage
+	ExpiresAt *time.Time
 }
 
 // Fake is an in-memory Adapter for handler tests. Err, when set, is returned
@@ -30,8 +32,11 @@ type Fake struct {
 	// absent field as "unchanged") — the handler must report what the gateway
 	// HOLDS, never echo what it sent.
 	ApplyPolicy func(held, sent Policy) Policy
-	Calls       []string
-	next        int
+	// Clock, when set, makes CreateKey refuse an expiry that is not in the
+	// future, as Bifrost does (400 "expires_at must be a future timestamp").
+	Clock func() time.Time
+	Calls []string
+	next  int
 }
 
 // PartialUpdate models a gateway that keeps any field the write left empty:
@@ -78,10 +83,13 @@ func (f *Fake) CreateKey(_ context.Context, req CreateKeyRequest) (CreatedKey, e
 	if err := f.record("CreateKey"); err != nil {
 		return CreatedKey{}, err
 	}
+	if f.Clock != nil && req.ExpiresAt != nil && !req.ExpiresAt.After(f.Clock()) {
+		return CreatedKey{}, &UpstreamError{Status: 400, Body: "expires_at must be a future timestamp"}
+	}
 	f.next++
 	id := fmt.Sprintf("vk-%d", f.next)
 	secret := fmt.Sprintf("sk-bf-fake-%d-%s", f.next, req.Name)
-	f.Keys[id] = &FakeKey{ID: id, Name: req.Name, Secret: secret, Active: true, Policy: req.Policy}
+	f.Keys[id] = &FakeKey{ID: id, Name: req.Name, Secret: secret, Active: true, Policy: req.Policy, ExpiresAt: req.ExpiresAt}
 	return CreatedKey{UpstreamID: id, Secret: secret}, nil
 }
 
