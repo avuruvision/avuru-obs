@@ -54,6 +54,11 @@ func (a *API) handlePutAIGatewayPolicy(w http.ResponseWriter, r *http.Request) e
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&p); err != nil {
 		return decodeJSONError(err)
 	}
+	// PUT replaces the whole policy: an absent field must not silently widen a
+	// restricted key to "any model".
+	if p.AllowedModels == nil {
+		return badRequest("allowedModels is required; [] means any model")
+	}
 	if err := p.validate(); err != nil {
 		return err
 	}
