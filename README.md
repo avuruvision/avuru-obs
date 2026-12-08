@@ -30,11 +30,7 @@ light up — no SDK, no sidecars, no YAML archaeology.
 
 </details>
 
-> **Status: v0.16.0 released** (2026-09-07); `main` is under active development
-> toward v0.17. See [CHANGELOG.md](CHANGELOG.md) for what shipped,
-> [docs/agent/roadmap.md](docs/agent/roadmap.md) for where it's headed and
-> [`agent_docs/architecture.md`](agent_docs/architecture.md) for the living
-> architecture.
+> **v0.20.0** released 2026-09-23 · [Changelog](CHANGELOG.md) · [Roadmap](docs/agent/roadmap.md) · [Architecture](agent_docs/architecture.md)
 
 ## How it works
 

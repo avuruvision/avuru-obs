@@ -54,6 +54,16 @@ When a release is cut, that block is renamed to the version with its date.
 
 ### Security
 
+- **The demo and anonymous identities can no longer create a personal API
+  token.** On an install that offers the shared demo login or anonymous
+  access, `POST /api/v1/tokens` only checked that the caller was signed in, so
+  any visitor could mint a long-lived token on an account everyone shares. It
+  now answers 403 for both, and nothing is stored. Other users are unaffected.
+  A token created on the demo account before this release stays valid until it
+  is revoked: an administrator can list them with
+  `GET /api/v1/tokens?user=demo-viewer` and delete each one. A token created
+  anonymously never worked, because it has no owner to resolve.
+
 - **The gateway's OTLP receivers no longer accept a decompression bomb before
   authentication.** GHSA-vf52-ppm4-c35w (HIGH) lets an unauthenticated client
   exhaust the gateway's memory with a small zstd-compressed request to the

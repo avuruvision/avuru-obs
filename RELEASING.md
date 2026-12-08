@@ -133,7 +133,8 @@ For a **new minor** `vX.Y.0`:
 2. **Finalize the changelog:** in [CHANGELOG.md](CHANGELOG.md), rename
    `## [Unreleased]` to `## [X.Y.0] — <date>` and add a fresh empty
    `Unreleased` block above it.
-3. **Stamp the release version:** `make version-set V=X.Y.0` (drops `-SNAPSHOT`),
+3. **Stamp the release version:** `make version-set V=X.Y.0` (drops `-SNAPSHOT`
+   and writes the release into the README status line),
    then commit: `chore(release): vX.Y.0`.
 4. **Tag and push** (signed): `git tag -s vX.Y.0 -m "vX.Y.0" && git push origin main --tags`.
 5. **Create the release branch:** `git branch vX.Y vX.Y.0 && git push origin vX.Y`.

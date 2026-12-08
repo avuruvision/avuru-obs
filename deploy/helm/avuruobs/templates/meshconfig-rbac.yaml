@@ -3,7 +3,8 @@
 {{- fail "modules.meshConfig.enabled requires modules.mesh.enabled — the configuration half has no screen to appear on without it" }}
 {{- end }}
 {{/*
-  The ONLY cluster-wide grant this product asks for, and it is read-only:
+  The only cluster-wide grant the HUB asks for (the sensor has its own
+  read-only ClusterRole in sensor-rbac.yaml), and it is read-only:
   get/list/watch, no create, no update, no delete, no write verb anywhere.
 
   It is a separate module from mesh precisely so that this file renders only
