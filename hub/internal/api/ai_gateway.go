@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -58,6 +59,16 @@ func aiGatewayError(err error) error {
 		return &apiError{status: http.StatusBadGateway, message: fmt.Sprintf("AI gateway refused the operation (%d): %s", ue.Status, ue.Body)}
 	}
 	return err
+}
+
+// revokeUpstream revokes a key at the gateway. A key the gateway does not
+// know cannot authenticate anything, so ErrNotFound is success — never a 404
+// that leaves the hub's row active for good.
+func (a *API) revokeUpstream(ctx context.Context, upstreamID string) error {
+	if err := a.cfg.AIGateway.RevokeKey(ctx, upstreamID); err != nil && !errors.Is(err, aigateway.ErrNotFound) {
+		return err
+	}
+	return nil
 }
 
 // newAIGatewayID is a 12-byte random hex id for workloads and keys.
