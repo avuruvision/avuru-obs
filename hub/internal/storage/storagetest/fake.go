@@ -192,6 +192,9 @@ type Fake struct {
 	// ReplacingMergeTree upsert.
 	AIWorkloads   map[string]storage.AIWorkload
 	AIGatewayKeys map[string]storage.AIGatewayKey
+	// SaveAIGatewayKeyErr, when set, can fail one SaveAIGatewayKey (return
+	// non-nil and the row is not written).
+	SaveAIGatewayKeyErr func(storage.AIGatewayKey) error
 
 	// OAuth fakes. Same shape again: keyed by id/hash, live rows only, so a
 	// revoke deletes the entry rather than flagging it. OAuthErr forces a store
@@ -1250,6 +1253,11 @@ func (f *Fake) SaveAIWorkload(_ context.Context, w storage.AIWorkload) error {
 
 // SaveAIGatewayKey mirrors the upsert; a later state replaces the earlier one.
 func (f *Fake) SaveAIGatewayKey(_ context.Context, k storage.AIGatewayKey) error {
+	if f.SaveAIGatewayKeyErr != nil {
+		if err := f.SaveAIGatewayKeyErr(k); err != nil {
+			return err
+		}
+	}
 	if f.AIGatewayKeys == nil {
 		f.AIGatewayKeys = map[string]storage.AIGatewayKey{}
 	}

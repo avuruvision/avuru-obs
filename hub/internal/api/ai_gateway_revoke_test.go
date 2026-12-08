@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -68,5 +69,44 @@ func TestAIGatewayKeyReconcileTwinThatVanishedIsDone(t *testing.T) {
 	}
 	if r := fake.AIGatewayKeys["p-lost"]; r.State != storage.AIGatewayKeyRevoked {
 		t.Errorf("p-lost = %+v, want revoked", r)
+	}
+}
+
+// The new secret exists once. When the gateway revoked the old key but the
+// hub could not record that, the rotation still answers 201 with the secret
+// and says what is left to do — the same rule as a refused revoke.
+func TestAIGatewayKeyRotateDeliversTheSecretWhenTheOldRowCannotBeSaved(t *testing.T) {
+	fake := &storagetest.Fake{}
+	gw := aigateway.NewFake()
+	mux, c := aiGatewayMux(t, fake, gw)
+	seedWorkload(fake, "payments", "wl1")
+	w := aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys", c["padmin"], "payments", `{"name":"prod"}`)
+	var first keyResp
+	_ = json.Unmarshal(w.Body.Bytes(), &first)
+	fake.SaveAIGatewayKeyErr = func(k storage.AIGatewayKey) error {
+		if k.ID == first.ID && k.State == storage.AIGatewayKeyRevoked {
+			return errors.New("clickhouse: too many parts")
+		}
+		return nil
+	}
+
+	w = aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys/"+first.ID+"/rotate", c["padmin"], "payments", "")
+	var out struct {
+		keyResp
+		OldKeyRevoked *bool  `json:"oldKeyRevoked"`
+		Warning       string `json:"warning"`
+	}
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	if w.Code != 201 || out.Key == "" || out.OldKeyRevoked == nil || !*out.OldKeyRevoked || !strings.Contains(out.Warning, "could not record") {
+		t.Fatalf("rotate: %d %s, want 201 with the new key, oldKeyRevoked true and a warning", w.Code, w.Body)
+	}
+	if strings.Contains(out.Warning, "too many parts") {
+		t.Errorf("warning %q carries the storage error; it belongs in the log, not the screen", out.Warning)
+	}
+	if gw.Keys["vk-1"].Active {
+		t.Error("the old key must be revoked at the gateway")
+	}
+	if fake.AIGatewayKeys[first.ID].State != storage.AIGatewayKeyActive {
+		t.Errorf("old row = %+v: the failed save leaves it as it was", fake.AIGatewayKeys[first.ID])
 	}
 }
