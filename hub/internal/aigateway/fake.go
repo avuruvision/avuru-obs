@@ -102,17 +102,18 @@ func (f *Fake) RevokeKey(_ context.Context, id string) error {
 	return nil
 }
 
-func (f *Fake) ListKeys(context.Context) ([]UpstreamKey, error) {
+func (f *Fake) FindKeyByName(_ context.Context, name string) (UpstreamKey, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if err := f.record("ListKeys"); err != nil {
-		return nil, err
+	if err := f.record("FindKeyByName"); err != nil {
+		return UpstreamKey{}, err
 	}
-	out := make([]UpstreamKey, 0, len(f.Keys))
 	for _, k := range f.Keys {
-		out = append(out, UpstreamKey{UpstreamID: k.ID, Name: k.Name, Active: k.Active})
+		if k.Name == name {
+			return UpstreamKey{UpstreamID: k.ID, Name: k.Name, Active: k.Active}, nil
+		}
 	}
-	return out, nil
+	return UpstreamKey{}, ErrNotFound
 }
 
 func (f *Fake) GetPolicy(_ context.Context, id string) (Policy, error) {

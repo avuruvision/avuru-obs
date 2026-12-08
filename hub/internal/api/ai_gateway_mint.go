@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -34,20 +35,16 @@ func (a *API) reconcilePendingAIGatewayKeys(ctx context.Context, st storage.Stor
 	if len(pending) == 0 {
 		return nil
 	}
-	upstream, err := a.cfg.AIGateway.ListKeys(ctx)
-	if err != nil {
-		return aiGatewayError(err)
-	}
-	byName := map[string]aigateway.UpstreamKey{}
-	for _, u := range upstream {
-		byName[u.Name] = u
-	}
 	for _, p := range pending {
-		if u, ok := byName[p.UpstreamName]; ok {
+		u, err := a.cfg.AIGateway.FindKeyByName(ctx, p.UpstreamName)
+		switch {
+		case err == nil:
 			if err := a.cfg.AIGateway.RevokeKey(ctx, u.UpstreamID); err != nil {
 				return aiGatewayError(err)
 			}
 			p.UpstreamID = u.UpstreamID
+		case !errors.Is(err, aigateway.ErrNotFound):
+			return aiGatewayError(err)
 		}
 		p.State = storage.AIGatewayKeyRevoked
 		p.UpdatedAt = bump(p.UpdatedAt)
