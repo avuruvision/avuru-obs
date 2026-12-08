@@ -75,7 +75,10 @@ type Adapter interface {
 	Status(ctx context.Context) (Status, error)
 	CreateKey(ctx context.Context, req CreateKeyRequest) (CreatedKey, error)
 	RevokeKey(ctx context.Context, upstreamID string) error
-	ListKeys(ctx context.Context) ([]UpstreamKey, error)
+	// FindKeyByName looks one key up by its exact upstream name (ErrNotFound
+	// when there is none). The reconcile asks per pending row rather than
+	// listing every key: a list carries every key's secret at Bifrost v2.2.1.
+	FindKeyByName(ctx context.Context, name string) (UpstreamKey, error)
 	GetPolicy(ctx context.Context, upstreamID string) (Policy, error)
 	SetPolicy(ctx context.Context, upstreamID string, p Policy) error
 	Usage(ctx context.Context, upstreamID string) (Usage, error)

@@ -193,16 +193,16 @@ func TestBifrostCreateKeyNoAllowlistAllowsAllProviders(t *testing.T) {
 	}
 }
 
-func TestBifrostListGetUsageRevoke(t *testing.T) {
+func TestBifrostFindGetUsageRevoke(t *testing.T) {
 	srv, _ := bifrostFake(t)
 	defer srv.Close()
 	b := NewBifrost(srv.URL, "avuru", "pw", []string{"openai"})
 	ctx := context.Background()
 	c, _ := b.CreateKey(ctx, CreateKeyRequest{Name: "k"})
 
-	list, err := b.ListKeys(ctx)
-	if err != nil || len(list) != 1 || list[0].UpstreamID != c.UpstreamID || !list[0].Active {
-		t.Fatalf("list = %+v err %v", list, err)
+	found, err := b.FindKeyByName(ctx, "k")
+	if err != nil || found.UpstreamID != c.UpstreamID || !found.Active {
+		t.Fatalf("find = %+v err %v", found, err)
 	}
 	u, err := b.Usage(ctx, c.UpstreamID)
 	if err != nil || u.SpentUSD != 1.25 || u.BudgetUSD == nil || *u.BudgetUSD != 5 {
@@ -211,8 +211,8 @@ func TestBifrostListGetUsageRevoke(t *testing.T) {
 	if err := b.RevokeKey(ctx, c.UpstreamID); err != nil {
 		t.Fatal(err)
 	}
-	list, _ = b.ListKeys(ctx)
-	if list[0].Active {
+	found, _ = b.FindKeyByName(ctx, "k")
+	if found.Active {
 		t.Error("revoke must set is_active=false")
 	}
 	if _, err := b.Usage(ctx, "vk-nope"); !errors.Is(err, ErrNotFound) {
@@ -225,11 +225,11 @@ func TestBifrostErrorsAreTyped(t *testing.T) {
 	defer srv.Close()
 	wrongPw := NewBifrost(srv.URL, "avuru", "nope", nil)
 	var ue *UpstreamError
-	if _, err := wrongPw.ListKeys(context.Background()); !errors.As(err, &ue) || ue.Status != 401 {
+	if _, err := wrongPw.FindKeyByName(context.Background(), "k"); !errors.As(err, &ue) || ue.Status != 401 {
 		t.Errorf("401 → %v, want *UpstreamError{401}", err)
 	}
 	down := NewBifrost("http://127.0.0.1:1", "avuru", "pw", nil)
-	if _, err := down.ListKeys(context.Background()); !errors.Is(err, ErrUnavailable) {
+	if _, err := down.FindKeyByName(context.Background(), "k"); !errors.Is(err, ErrUnavailable) {
 		t.Errorf("refused connection → %v, want ErrUnavailable", err)
 	}
 	st, err := down.Status(context.Background())

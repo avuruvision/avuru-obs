@@ -86,10 +86,13 @@ type vkPolicyUpdate struct {
 	RateLimit         vkRateLimit        `json:"rate_limit"`
 }
 
+// vkObject is a key as read back. It deliberately has no `value` field: at
+// v2.2.1 list and get return every key's secret unmasked, and what is never
+// decoded cannot be kept, logged or echoed. Only a create response's value
+// is read (vkCreated).
 type vkObject struct {
 	ID              string             `json:"id"`
 	Name            string             `json:"name"`
-	Value           string             `json:"value"`
 	IsActive        bool               `json:"is_active"`
 	AllowAll        bool               `json:"allow_all_providers"`
 	ProviderConfigs []vkProviderConfig `json:"provider_configs"`
@@ -184,6 +187,19 @@ func policyFromObject(o vkObject) Policy {
 
 // --- HTTP ---------------------------------------------------------------------
 
+// maxUpstreamErrorBody bounds what an error carries of a refusal's body: the
+// screen shows it and handle() may log it.
+const maxUpstreamErrorBody = 2048
+
+// statusProbe is a name search that matches no key: proof the gateway answers
+// and accepts the hub's credentials, without pulling any key (or its value).
+const statusProbe = "avuru-hub-status-probe"
+
+// keyReadQuery asks for masked values. redact_values arrived in Bifrost v2.8.0;
+// v2.2.1 ignores it and returns values unmasked, which is why nothing here
+// decodes a value outside a create. Sent now so a bump needs no change.
+const keyReadQuery = "redact_values=true"
+
 func (b *Bifrost) do(ctx context.Context, method, path string, in any) ([]byte, error) {
 	var body io.Reader
 	if in != nil {
@@ -216,9 +232,19 @@ func (b *Bifrost) do(ctx context.Context, method, path string, in any) ([]byte, 
 	case resp.StatusCode == http.StatusNotFound:
 		return nil, ErrNotFound
 	case resp.StatusCode/100 != 2:
-		return nil, &UpstreamError{Status: resp.StatusCode, Body: strings.TrimSpace(string(raw))}
+		msg := strings.TrimSpace(string(raw))
+		if len(msg) > maxUpstreamErrorBody {
+			msg = msg[:maxUpstreamErrorBody] + "…"
+		}
+		return nil, &UpstreamError{Status: resp.StatusCode, Body: msg}
 	}
 	return raw, nil
+}
+
+// errShape reports a 2xx body the client cannot read. It names the size,
+// NEVER the body: a successful key response carries a live secret.
+func errShape(what string, raw []byte) error {
+	return fmt.Errorf("ai gateway: unrecognised %s response (%d bytes)", what, len(raw))
 }
 
 // decodeVK accepts the object at the top level or under "virtual_key".
@@ -231,14 +257,50 @@ func decodeVK(raw []byte) (vkObject, error) {
 	}
 	var o vkObject
 	if err := json.Unmarshal(raw, &o); err != nil || o.ID == "" {
-		return vkObject{}, fmt.Errorf("ai gateway: unrecognised virtual key response: %s", raw)
+		return vkObject{}, errShape("virtual key", raw)
 	}
 	return o, nil
 }
 
-func (b *Bifrost) Status(ctx context.Context) (Status, error) {
-	_, err := b.do(ctx, http.MethodGet, "/api/governance/virtual-keys", nil)
+// vkCreated is the one response whose value the hub reads: the create, where
+// the secret is shown to the caller once.
+type vkCreated struct {
+	ID    string `json:"id"`
+	Value string `json:"value"`
+}
+
+func decodeCreated(raw []byte) (vkCreated, error) {
+	var wrapped struct {
+		VK *vkCreated `json:"virtual_key"`
+	}
+	if err := json.Unmarshal(raw, &wrapped); err == nil && wrapped.VK != nil && wrapped.VK.ID != "" {
+		return *wrapped.VK, nil
+	}
+	var o vkCreated
+	if err := json.Unmarshal(raw, &o); err != nil || o.ID == "" {
+		return vkCreated{}, errShape("virtual key", raw)
+	}
+	return o, nil
+}
+
+// search is a bounded name search (the paginated list: LIKE on the name).
+func (b *Bifrost) search(ctx context.Context, term string, limit int) ([]vkObject, error) {
+	q := url.Values{"search": {term}, "limit": {fmt.Sprint(limit)}, "redact_values": {"true"}}
+	raw, err := b.do(ctx, http.MethodGet, "/api/governance/virtual-keys?"+q.Encode(), nil)
 	if err != nil {
+		return nil, err
+	}
+	var wrapped struct {
+		Keys []vkObject `json:"virtual_keys"`
+	}
+	if err := json.Unmarshal(raw, &wrapped); err != nil {
+		return nil, errShape("virtual key list", raw)
+	}
+	return wrapped.Keys, nil
+}
+
+func (b *Bifrost) Status(ctx context.Context) (Status, error) {
+	if _, err := b.search(ctx, statusProbe, 1); err != nil {
 		return Status{Kind: "bifrost", Reachable: false, Message: err.Error()}, err
 	}
 	return Status{Kind: "bifrost", Reachable: true}, nil
@@ -254,7 +316,7 @@ func (b *Bifrost) CreateKey(ctx context.Context, req CreateKeyRequest) (CreatedK
 	if err != nil {
 		return CreatedKey{}, err
 	}
-	o, err := decodeVK(raw)
+	o, err := decodeCreated(raw)
 	if err != nil {
 		return CreatedKey{}, err
 	}
@@ -270,29 +332,24 @@ func (b *Bifrost) RevokeKey(ctx context.Context, id string) error {
 	return err
 }
 
-func (b *Bifrost) ListKeys(ctx context.Context) ([]UpstreamKey, error) {
-	raw, err := b.do(ctx, http.MethodGet, "/api/governance/virtual-keys", nil)
+// FindKeyByName looks one key up by its exact upstream name. The search is a
+// LIKE, so a longer name can match too; only the exact one counts. Our names
+// are unique (they end in the hub's random key id), so a handful is plenty.
+func (b *Bifrost) FindKeyByName(ctx context.Context, name string) (UpstreamKey, error) {
+	list, err := b.search(ctx, name, 10)
 	if err != nil {
-		return nil, err
+		return UpstreamKey{}, err
 	}
-	var wrapped struct {
-		Keys []vkObject `json:"virtual_keys"`
-	}
-	var list []vkObject
-	if err := json.Unmarshal(raw, &wrapped); err == nil && wrapped.Keys != nil {
-		list = wrapped.Keys
-	} else if err := json.Unmarshal(raw, &list); err != nil {
-		return nil, fmt.Errorf("ai gateway: unrecognised list response: %s", raw)
-	}
-	out := make([]UpstreamKey, 0, len(list))
 	for _, o := range list {
-		out = append(out, UpstreamKey{UpstreamID: o.ID, Name: o.Name, Active: o.IsActive})
+		if o.Name == name {
+			return UpstreamKey{UpstreamID: o.ID, Name: o.Name, Active: o.IsActive}, nil
+		}
 	}
-	return out, nil
+	return UpstreamKey{}, ErrNotFound
 }
 
 func (b *Bifrost) get(ctx context.Context, id string) (vkObject, error) {
-	raw, err := b.do(ctx, http.MethodGet, "/api/governance/virtual-keys/"+url.PathEscape(id), nil)
+	raw, err := b.do(ctx, http.MethodGet, "/api/governance/virtual-keys/"+url.PathEscape(id)+"?"+keyReadQuery, nil)
 	if err != nil {
 		return vkObject{}, err
 	}
