@@ -115,13 +115,33 @@ func TestAIGatewayAuth_ManagementRoutesRefuseUnauthenticated(t *testing.T) {
 	// chart ships it) therefore answers exactly like a path that never
 	// existed — which is what "not registered" is checked against.
 	shell := probe(t, "GET", "/api/avuru-probe-no-such-route", false)
+	// A 404/405 alone proves nothing: a handler that is registered but answers
+	// 404 for an unknown id (virtual-keys/probe-id, plugins/probe-plugin,
+	// cache/clear/probe) would pass as "not registered" while being reachable
+	// without credentials. So the answer is compared with the SAME method on a
+	// path that cannot exist; a 404 that differs from that baseline (status or
+	// body, the request path normalised out) is a finding.
+	const nonexistent = "/api/__avuru_nonexistent__"
+	norm := func(r probeResult, path string) string {
+		return strings.ReplaceAll(r.body, path, "<path>")
+	}
+	baseline := map[string]probeResult{}
+	baselineFor := func(method string) probeResult {
+		if b, ok := baseline[method]; ok {
+			return b
+		}
+		b := probe(t, method, nonexistent, false)
+		baseline[method] = b
+		return b
+	}
 	notRegistered := func(method, path string, anon probeResult) bool {
 		admin := probe(t, method, path, true)
 		if admin.status != anon.status || admin.body != anon.body {
 			return false
 		}
+		base := baselineFor(method)
 		if anon.status == http.StatusNotFound || anon.status == http.StatusMethodNotAllowed {
-			return true
+			return anon.status == base.status && norm(anon, path) == norm(base, nonexistent)
 		}
 		return method == "GET" && anon.status == shell.status && anon.body == shell.body
 	}
