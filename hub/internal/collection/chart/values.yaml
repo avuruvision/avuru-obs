@@ -521,6 +521,42 @@ aiGateway:
       memory: 256Mi
     limits:
       memory: 1Gi
+  # Who may open a connection to the gateway. Default ON: Bifrost v2.2.1
+  # answers an unauthenticated POST /oauth2/register even with governance auth
+  # on, so anything that can reach the Service could add client rows to its
+  # single-replica store without bound. The policy admits only (1) the hub of
+  # this release, (2) pods in the release namespace carrying clientPodLabel,
+  # (3) every namespace listed in allowedNamespaces. It selects Ingress only;
+  # the gateway's egress (providers, collector) is untouched.
+  #
+  # Secure default: with allowedNamespaces empty, only the hub and labelled pods
+  # can call inference. List the namespaces of your inference clients.
+  #
+  # Needs a CNI that enforces NetworkPolicy (k3s's embedded controller does;
+  # kind's default kindnet does not, so a kind run proves nothing about it).
+  #
+  # Layer-4 limit: the policy narrows WHO reaches the gateway. It cannot block
+  # a path, so an allowed client can still reach /oauth2/register. See
+  # docs/runbooks/ai-gateway-qualification.md (F-oauth2-register).
+  networkPolicy:
+    enabled: true
+    allowedNamespaces: []
+    #  - payments
+    #  - checkout
+    # Pods in the release namespace with this label may call the gateway
+    # without opening the whole namespace.
+    clientPodLabel:
+      key: avuru.obs/ai-gateway-client
+      value: "true"
+    # Appended verbatim to spec.ingress, for CNIs that need e.g. an ipBlock
+    # rule for probes.
+    extraIngress: []
+    #  - from:
+    #      - ipBlock:
+    #          cidr: 10.0.0.0/24
+    #    ports:
+    #      - protocol: TCP
+    #        port: 8080
 
 # Alerting rules and channels. Rendered to a ConfigMap the hub reads (mounted at
 # AVURUOBS_ALERTS_CONFIG) when modules.alerting.enabled. No rules = nothing

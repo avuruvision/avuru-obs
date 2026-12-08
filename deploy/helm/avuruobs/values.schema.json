@@ -617,7 +617,28 @@
             "password": { "type": "string" }
           }
         },
-        "resources": { "type": "object" }
+        "resources": { "type": "object" },
+        "networkPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "allowedNamespaces": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "clientPodLabel": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "key": { "type": "string", "minLength": 1 },
+                "value": { "type": "string" }
+              },
+              "required": ["key"]
+            },
+            "extraIngress": { "type": "array" }
+          }
+        }
       }
     },
     "cost": {
