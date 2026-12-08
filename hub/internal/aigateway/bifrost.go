@@ -61,6 +61,8 @@ type vkRateLimit struct {
 	TokenResetDuration   string `json:"token_reset_duration,omitempty"`
 }
 
+// vkBody is the CREATE body: a new key starts from nothing, so an omitted
+// field is simply "none".
 type vkBody struct {
 	Name              string             `json:"name,omitempty"`
 	AllowAllProviders *bool              `json:"allow_all_providers,omitempty"`
@@ -69,6 +71,19 @@ type vkBody struct {
 	RateLimit         *vkRateLimit       `json:"rate_limit,omitempty"`
 	IsActive          *bool              `json:"is_active,omitempty"`
 	ExpiresAt         string             `json:"expires_at,omitempty"`
+}
+
+// vkPolicyUpdate is the PUT body for a policy. At v2.2.1 an ABSENT (or null)
+// field means "leave unchanged" (UpdateVirtualKeyRequest in
+// transports/bifrost-http/handlers/governance.go), so every governance field
+// is always sent, with the empty value that clears it: provider_configs and
+// budgets replace the stored sets ([] removes them), and a rate_limit with no
+// field set removes the limit while one with any field set replaces all four.
+type vkPolicyUpdate struct {
+	AllowAllProviders bool               `json:"allow_all_providers"`
+	ProviderConfigs   []vkProviderConfig `json:"provider_configs"`
+	Budgets           []vkBudget         `json:"budgets"`
+	RateLimit         vkRateLimit        `json:"rate_limit"`
 }
 
 type vkObject struct {
@@ -82,44 +97,77 @@ type vkObject struct {
 	RateLimit       *vkRateLimit       `json:"rate_limit"`
 }
 
-func (b *Bifrost) policyToBody(p Policy) vkBody {
+// providerConfigs fans an allowlist out over every provider the chart
+// configured; key_ids ["*"] lets each config use all of its provider's keys
+// (without it the config has no usable key at all — runbook, key_ids).
+func (b *Bifrost) providerConfigs(models []string) []vkProviderConfig {
+	out := make([]vkProviderConfig, 0, len(b.providers))
+	for _, prov := range b.providers {
+		out = append(out, vkProviderConfig{Provider: prov, AllowedModels: models, Weight: 1, KeyIDs: []string{"*"}})
+	}
+	return out
+}
+
+func budgetsOf(p Policy) []vkBudget {
+	if p.MonthlyBudgetUSD == nil {
+		return []vkBudget{}
+	}
+	return []vkBudget{{MaxLimit: *p.MonthlyBudgetUSD, ResetDuration: "1M"}}
+}
+
+func rateLimitOf(p Policy) vkRateLimit {
+	rl := vkRateLimit{}
+	if p.RequestsPerMinute != nil {
+		rl.RequestMaxLimit, rl.RequestResetDuration = p.RequestsPerMinute, "1m"
+	}
+	if p.TokensPerMinute != nil {
+		rl.TokenMaxLimit, rl.TokenResetDuration = p.TokensPerMinute, "1m"
+	}
+	return rl
+}
+
+func (b *Bifrost) createBody(p Policy) vkBody {
 	body := vkBody{}
 	if len(p.AllowedModels) == 0 {
 		t := true
 		body.AllowAllProviders = &t
 	} else {
-		for _, prov := range b.providers {
-			body.ProviderConfigs = append(body.ProviderConfigs, vkProviderConfig{
-				Provider: prov, AllowedModels: p.AllowedModels, Weight: 1, KeyIDs: []string{"*"},
-			})
-		}
+		body.ProviderConfigs = b.providerConfigs(p.AllowedModels)
 	}
 	if p.MonthlyBudgetUSD != nil {
-		body.Budgets = []vkBudget{{MaxLimit: *p.MonthlyBudgetUSD, ResetDuration: "1M"}}
+		body.Budgets = budgetsOf(p)
 	}
-	if p.RequestsPerMinute != nil || p.TokensPerMinute != nil {
-		rl := &vkRateLimit{}
-		if p.RequestsPerMinute != nil {
-			rl.RequestMaxLimit, rl.RequestResetDuration = p.RequestsPerMinute, "1m"
-		}
-		if p.TokensPerMinute != nil {
-			rl.TokenMaxLimit, rl.TokenResetDuration = p.TokensPerMinute, "1m"
-		}
-		body.RateLimit = rl
+	if rl := rateLimitOf(p); rl != (vkRateLimit{}) {
+		body.RateLimit = &rl
 	}
 	return body
 }
 
+// updateBody states the WHOLE policy: no allowlist is allow_all_providers true
+// AND no provider configs (under allow_all a provider config still restricts
+// its provider); an allowlist is allow_all_providers false and one config per
+// provider.
+func (b *Bifrost) updateBody(p Policy) vkPolicyUpdate {
+	u := vkPolicyUpdate{AllowAllProviders: len(p.AllowedModels) == 0, ProviderConfigs: []vkProviderConfig{},
+		Budgets: budgetsOf(p), RateLimit: rateLimitOf(p)}
+	if !u.AllowAllProviders {
+		u.ProviderConfigs = b.providerConfigs(p.AllowedModels)
+	}
+	return u
+}
+
+// policyFromObject reads what the gateway enforces. Models come from the
+// provider configs even under allow_all_providers: true — at v2.2.1 those
+// configs "remain optional overrides" and still restrict their provider, so
+// ignoring them would show a restricted key as open. "*" is "any model".
 func policyFromObject(o vkObject) Policy {
 	p := Policy{}
-	if !o.AllowAll {
-		seen := map[string]bool{}
-		for _, pc := range o.ProviderConfigs {
-			for _, m := range pc.AllowedModels {
-				if !seen[m] {
-					seen[m] = true
-					p.AllowedModels = append(p.AllowedModels, m)
-				}
+	seen := map[string]bool{}
+	for _, pc := range o.ProviderConfigs {
+		for _, m := range pc.AllowedModels {
+			if m != "*" && !seen[m] {
+				seen[m] = true
+				p.AllowedModels = append(p.AllowedModels, m)
 			}
 		}
 	}
@@ -197,7 +245,7 @@ func (b *Bifrost) Status(ctx context.Context) (Status, error) {
 }
 
 func (b *Bifrost) CreateKey(ctx context.Context, req CreateKeyRequest) (CreatedKey, error) {
-	body := b.policyToBody(req.Policy)
+	body := b.createBody(req.Policy)
 	body.Name = req.Name
 	if req.ExpiresAt != nil {
 		body.ExpiresAt = req.ExpiresAt.UTC().Format(time.RFC3339)
@@ -260,7 +308,7 @@ func (b *Bifrost) GetPolicy(ctx context.Context, id string) (Policy, error) {
 }
 
 func (b *Bifrost) SetPolicy(ctx context.Context, id string, p Policy) error {
-	_, err := b.do(ctx, http.MethodPut, "/api/governance/virtual-keys/"+url.PathEscape(id), b.policyToBody(p))
+	_, err := b.do(ctx, http.MethodPut, "/api/governance/virtual-keys/"+url.PathEscape(id), b.updateBody(p))
 	return err
 }
 
