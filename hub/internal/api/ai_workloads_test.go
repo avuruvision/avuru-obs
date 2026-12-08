@@ -25,6 +25,12 @@ import (
 // and returns their session cookies by name.
 func aiGatewayMux(t *testing.T, fake *storagetest.Fake, gw aigateway.Adapter) (*http.ServeMux, map[string]*http.Cookie) {
 	t.Helper()
+	return aiGatewayMuxAt(t, fake, gw, nil)
+}
+
+// aiGatewayMuxAt is aiGatewayMux with the hub's clock injected (nil = real).
+func aiGatewayMuxAt(t *testing.T, fake *storagetest.Fake, gw aigateway.Adapter, clock func() time.Time) (*http.ServeMux, map[string]*http.Cookie) {
+	t.Helper()
 	if fake == nil {
 		fake = &storagetest.Fake{}
 	}
@@ -48,7 +54,7 @@ func aiGatewayMux(t *testing.T, fake *storagetest.Fake, gw aigateway.Adapter) (*
 		cookies[u.id] = &http.Cookie{Name: sessionCookieName, Value: token}
 	}
 	mux := http.NewServeMux()
-	Register(mux, func() storage.Store { return fake }, Config{Auth: svc, AIGateway: gw, AIGatewayInferenceURL: "http://ai-gateway:8080"})
+	Register(mux, func() storage.Store { return fake }, Config{Auth: svc, AIGateway: gw, AIGatewayInferenceURL: "http://ai-gateway:8080", Clock: clock})
 	return mux, cookies
 }
 

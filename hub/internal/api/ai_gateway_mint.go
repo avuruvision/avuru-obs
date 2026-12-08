@@ -14,11 +14,13 @@ import (
 // Minting: the two-phase create every new key goes through (issue and
 // rotate), and the reconcile that repairs what an interrupted mint left.
 
-// reconcilePendingAIGatewayKeys repairs rows a previous create left behind:
+// reconcilePendingAIGatewayKeys repairs rows a previous create left behind
+// (pending for longer than aiGatewayPendingGrace — a younger row may belong
+// to a create still in flight):
 // one whose upstream twin exists had its secret never delivered, so the twin
 // is revoked upstream and the row marked revoked (kept, with its UpstreamID,
 // for attribution) — a twin is never adopted as active; one without a twin is
-// tombstoned. Refuses (502) when the gateway cannot be listed, or when a twin
+// tombstoned. Refuses (502) when the gateway cannot be asked, or when a twin
 // cannot be revoked (the row then stays pending) — creating blind would risk
 // a second key for the same row.
 func (a *API) reconcilePendingAIGatewayKeys(ctx context.Context, st storage.Store, project, workloadID string) error {
@@ -28,7 +30,7 @@ func (a *API) reconcilePendingAIGatewayKeys(ctx context.Context, st storage.Stor
 	}
 	var pending []storage.AIGatewayKey
 	for _, k := range keys {
-		if k.State == storage.AIGatewayKeyPending {
+		if k.State == storage.AIGatewayKeyPending && a.now().Sub(k.CreatedAt) > aiGatewayPendingGrace {
 			pending = append(pending, k)
 		}
 	}
@@ -62,7 +64,7 @@ func (a *API) mintAIGatewayKey(ctx context.Context, st storage.Store, project st
 	if err := a.reconcilePendingAIGatewayKeys(ctx, st, project, wl.ID); err != nil {
 		return storage.AIGatewayKey{}, "", err
 	}
-	now := time.Now()
+	now := a.now()
 	k := storage.AIGatewayKey{ID: newAIGatewayID(), Project: project, WorkloadID: wl.ID, Name: name,
 		State: storage.AIGatewayKeyPending, ExpiresAt: expiresAt, CreatedBy: createdBy, CreatedAt: now, UpdatedAt: now}
 	k.UpstreamName = aiGatewayUpstreamName(project, wl.ID, k.ID)

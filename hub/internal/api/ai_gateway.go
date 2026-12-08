@@ -75,6 +75,20 @@ func aiGatewayUpstreamName(project, workloadID, keyID string) string {
 	return fmt.Sprintf("avuru:%s:%s:%s", project, workloadID, keyID)
 }
 
+// aiGatewayPendingGrace is how long a pending key row is left alone. A
+// younger one may be a create still in flight (pending row written, upstream
+// key being minted); reconciling it would revoke a key that create is about
+// to hand out. An interrupted create's row is older than this.
+const aiGatewayPendingGrace = 60 * time.Second
+
+// now is the hub's clock for the key lifecycle (Config.Clock in tests).
+func (a *API) now() time.Time {
+	if a.cfg.Clock != nil {
+		return a.cfg.Clock()
+	}
+	return time.Now()
+}
+
 // bump returns a time strictly after prev: ReplacingMergeTree keeps the row
 // with the greatest UpdatedAt, and two writes inside one millisecond would
 // otherwise tie.

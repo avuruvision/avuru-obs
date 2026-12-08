@@ -130,6 +130,9 @@ type Config struct {
 	// AIGatewayInferenceURL is the address applications call — reported by
 	// GET /api/v1/ai/gateway so the screen can show it beside a new key.
 	AIGatewayInferenceURL string
+	// Clock is the hub's notion of now for the AI gateway key lifecycle
+	// (reconcile grace, expiry, rotation). nil = time.Now; tests inject one.
+	Clock func() time.Time
 	// MeshScrapeJob is the Prometheus job name the gateway's control-plane
 	// scrape runs under (chart: mesh.controlPlane.jobName). The hub looks the
 	// scrape-report series up by it, so the value travels rather than being
