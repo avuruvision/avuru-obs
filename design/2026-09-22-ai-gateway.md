@@ -351,6 +351,24 @@ and the qualification runbook now say.
   workload (409 past either); both list queries carry a LIMIT, the key list
   ordering live keys first.
 
+## Network exposure and the residual gap
+
+The chart renders a NetworkPolicy for the gateway pod, on by default
+(`aiGateway.networkPolicy.enabled`). Ingress only: the hub of the release,
+pods in the release namespace carrying `avuru.obs/ai-gateway-client=true` and
+every namespace in `aiGateway.networkPolicy.allowedNamespaces` may connect;
+egress (providers, collector) is untouched. An empty list is the secure
+default, so operators list their inference-client namespaces. A CNI that
+enforces NetworkPolicy is required (k3s yes, kind's kindnet no).
+
+Residual gap: Bifrost v2.2.1 answers an unauthenticated `POST /oauth2/register`
+even with governance auth on (qualification runbook, F-oauth2-register), so a
+caller that can reach the gateway can write client rows into its single-replica
+store without bound. No access is granted. A NetworkPolicy works at layer 4: it
+narrows who can reach the gateway and cannot block the path for an allowed
+client. Follow-up: a Bifrost upgrade that gates the route (re-qualify), or a
+path-allowlist proxy in the pod.
+
 ## Limits stated to users
 
 - One gateway replica per install; horizontal availability is not offered.
