@@ -39,7 +39,15 @@ When a release is cut, that block is renamed to the version with its date.
   the gateway's controls and the collector's redaction runs on top; the
   chart's Ingress never routes to the gateway. An install that leaves the flag
   off renders byte-identically. Registration, keys and policies follow in the
-  next part. See `design/2026-09-22-ai-gateway.md`.
+  next part. The chart limits who can reach the gateway with a NetworkPolicy,
+  on by default: only the hub, pods labelled `avuru.obs/ai-gateway-client:
+  "true"` and the namespaces in `aiGateway.networkPolicy.allowedNamespaces`
+  can connect, so list your client namespaces. It needs a CNI that enforces
+  NetworkPolicy. Known limitation: Bifrost v2.2.1 answers `POST
+  /oauth2/register` without credentials even with governance auth on, so a
+  client that can reach the gateway can add client records to its store. A
+  NetworkPolicy narrows who can reach it but cannot block that path for an
+  allowed client. See `design/2026-09-22-ai-gateway.md`.
 
 - **AI gateway — registration and governance (part 2 of 3).** A project
   administrator can register applications, agents and runners, give each one
@@ -65,7 +73,9 @@ When a release is cut, that block is renamed to the version with its date.
   from the gateway's accounting and can trail its enforcement by a few
   seconds; it is labelled apart from the estimate the Usage tab derives from
   declared rates. Usage correlation, the RTK exporter and the Efficiency view
-  follow in the last part.
+  follow in the last part. Saving a policy now needs `allowedModels` in the
+  body (`[]` means any model), so a partial body can no longer lift a key's
+  allowlist, and `"*"` is refused as a model name.
 
 ### Changed
 
