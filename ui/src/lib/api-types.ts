@@ -1720,6 +1720,9 @@ export interface AIGatewayKey {
   prefix: string;
   state: AIGatewayKeyState;
   expiresAt?: string;
+  // Past expiresAt. The state stays "active" (the gateway refuses the key;
+  // it can still be revoked or rotated), so the screen shows this instead.
+  expired?: boolean;
   createdBy?: string;
   createdAt: string;
   updatedAt: string;
@@ -1739,7 +1742,8 @@ export interface CreatedAIGatewayKey extends AIGatewayKey {
   key: string; // shown once
   policy: AIPolicy;
   // Rotate only: false means the gateway refused to revoke the OLD key, so it
-  // is still live; `warning` carries the gateway's message.
+  // is still live; `warning` carries the gateway's message. true WITH a
+  // warning means the gateway revoked it but the hub could not record that.
   oldKeyRevoked?: boolean;
   warning?: string;
 }
@@ -1749,6 +1753,7 @@ export interface AIKeyUsage {
   name: string;
   spentUsd: number;
   budgetUsd?: number;
+  expired?: boolean;
   error?: string;
 }
 
