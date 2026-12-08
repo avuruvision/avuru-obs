@@ -124,3 +124,46 @@ func TestAIGatewayPolicyPutReportsAPolicyTheGatewayDidNotApply(t *testing.T) {
 		t.Fatalf("clearing a budget the gateway kept: %d %s, want 502 naming what the gateway holds", w.Code, w.Body)
 	}
 }
+
+// PUT replaces the whole policy: a body without allowedModels must not widen a
+// restricted key to "any model".
+func TestAIGatewayPolicyPutRequiresAllowedModels(t *testing.T) {
+	fake := &storagetest.Fake{}
+	gw := aigateway.NewFake()
+	mux, c := aiGatewayMux(t, fake, gw)
+	seedWorkload(fake, "payments", "wl1")
+	w := aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys", c["padmin"], "payments", `{"name":"prod","policy":{"allowedModels":["gpt-4o"]}}`)
+	var k keyResp
+	_ = json.Unmarshal(w.Body.Bytes(), &k)
+	path := "/api/v1/ai/workloads/wl1/keys/" + k.ID + "/policy"
+
+	for _, body := range []string{`{"monthlyBudgetUsd":5}`, `{}`, `{"allowedModels":null}`} {
+		w = aiDo(mux, "PUT", path, c["padmin"], "payments", body)
+		if w.Code != 400 || !strings.Contains(w.Body.String(), "allowedModels is required; [] means any model") {
+			t.Errorf("PUT %s: %d %s", body, w.Code, w.Body)
+		}
+	}
+	if got := gw.Keys["vk-1"].Policy.AllowedModels; len(got) != 1 || got[0] != "gpt-4o" {
+		t.Errorf("a refused PUT changed the allowlist: %v", got)
+	}
+	if w = aiDo(mux, "PUT", path, c["padmin"], "payments", `{"allowedModels":[]}`); w.Code != 200 {
+		t.Errorf("explicit [] must stay valid: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestAIGatewayPolicyRejectsWildcardModel(t *testing.T) {
+	fake := &storagetest.Fake{}
+	gw := aigateway.NewFake()
+	mux, c := aiGatewayMux(t, fake, gw)
+	seedWorkload(fake, "payments", "wl1")
+	w := aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys", c["padmin"], "payments", `{"name":"prod","policy":{"allowedModels":["gpt-4o"]}}`)
+	var k keyResp
+	_ = json.Unmarshal(w.Body.Bytes(), &k)
+	path := "/api/v1/ai/workloads/wl1/keys/" + k.ID + "/policy"
+	if w = aiDo(mux, "PUT", path, c["padmin"], "payments", `{"allowedModels":["gpt-4o","*"]}`); w.Code != 400 {
+		t.Errorf("PUT wildcard: %d %s", w.Code, w.Body)
+	}
+	if w = aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys", c["padmin"], "payments", `{"name":"x","policy":{"allowedModels":["*"]}}`); w.Code != 400 {
+		t.Errorf("mint wildcard: %d %s", w.Code, w.Body)
+	}
+}

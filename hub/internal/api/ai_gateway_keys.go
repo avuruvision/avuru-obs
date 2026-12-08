@@ -31,6 +31,9 @@ func (p *aiPolicyDTO) validate() error {
 		if m == "" {
 			continue
 		}
+		if m == "*" {
+			return badRequest(`"*" is not a model name; use [] for any model`)
+		}
 		if len(m) > 200 {
 			return badRequest("model names must be 200 characters or fewer")
 		}
