@@ -197,7 +197,8 @@ func (a *API) loadActiveKey(r *http.Request, st storage.Store, project string) (
 }
 
 // handleRevokeAIGatewayKey revokes upstream FIRST (enforcement is the
-// gateway's), then marks the row revoked — the row stays for attribution.
+// gateway's), then marks the row revoked — the row stays for attribution. A
+// key the gateway no longer knows counts as revoked (revokeUpstream).
 func (a *API) handleRevokeAIGatewayKey(w http.ResponseWriter, r *http.Request) error {
 	project, err := a.project(r, auth.RoleAdmin)
 	if err != nil {
@@ -211,7 +212,7 @@ func (a *API) handleRevokeAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 	if err != nil {
 		return err
 	}
-	if err := a.cfg.AIGateway.RevokeKey(r.Context(), k.UpstreamID); err != nil {
+	if err := a.revokeUpstream(r.Context(), k.UpstreamID); err != nil {
 		return aiGatewayError(err)
 	}
 	k.State = storage.AIGatewayKeyRevoked

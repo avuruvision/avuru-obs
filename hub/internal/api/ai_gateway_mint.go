@@ -41,7 +41,7 @@ func (a *API) reconcilePendingAIGatewayKeys(ctx context.Context, st storage.Stor
 		u, err := a.cfg.AIGateway.FindKeyByName(ctx, p.UpstreamName)
 		switch {
 		case err == nil:
-			if err := a.cfg.AIGateway.RevokeKey(ctx, u.UpstreamID); err != nil {
+			if err := a.revokeUpstream(ctx, u.UpstreamID); err != nil {
 				return aiGatewayError(err)
 			}
 			p.UpstreamID = u.UpstreamID
@@ -137,7 +137,7 @@ func (a *API) handleRotateAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 	}
 	resp := createdAIGatewayKeyResponse{aiGatewayKeyDTO: toAIGatewayKeyDTO(k, a.now()), Key: secret, Policy: policyFromAdapter(policy)}
 	revoked := true
-	if err := a.cfg.AIGateway.RevokeKey(r.Context(), old.UpstreamID); err != nil {
+	if err := a.revokeUpstream(r.Context(), old.UpstreamID); err != nil {
 		revoked = false
 		resp.Warning = aiGatewayError(err).Error()
 	} else {
