@@ -86,6 +86,16 @@ func aiGatewayUpstreamName(project, workloadID, keyID string) string {
 	return fmt.Sprintf("avuru:%s:%s:%s", project, workloadID, keyID)
 }
 
+// Bounds (no unbounded query, no unbounded response). Creating past a cap
+// answers 409; the lists read at most this much. The caps are soft under
+// concurrent creates (two may both pass the check), which the list limits
+// absorb: a live-key overshoot still sits inside maxAIGatewayKeysListed.
+const (
+	maxAIWorkloadsPerProject = 500
+	maxLiveAIGatewayKeys     = 20  // active + pending, per workload
+	maxAIGatewayKeysListed   = 100 // live keys first, then the newest revoked
+)
+
 // aiGatewayPendingGrace is how long a pending key row is left alone. A
 // younger one may be a create still in flight (pending row written, upstream
 // key being minted); reconciling it would revoke a key that create is about

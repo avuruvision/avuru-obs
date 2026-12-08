@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -74,7 +75,7 @@ func (a *API) handleListAIWorkloads(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return err
 	}
-	list, err := st.ListAIWorkloads(r.Context(), tenants)
+	list, err := st.ListAIWorkloads(r.Context(), tenants, maxAIWorkloadsPerProject*len(tenants))
 	if err != nil {
 		return err
 	}
@@ -87,7 +88,8 @@ func (a *API) handleListAIWorkloads(w http.ResponseWriter, r *http.Request) erro
 }
 
 // handleCreateAIWorkload: project Admin. An aggregate cannot own a workload —
-// its keys would stamp telemetry no member could read.
+// its keys would stamp telemetry no member could read. At most
+// maxAIWorkloadsPerProject per project (409 past it).
 func (a *API) handleCreateAIWorkload(w http.ResponseWriter, r *http.Request) error {
 	project, err := a.project(r, auth.RoleAdmin)
 	if err != nil {
@@ -110,6 +112,13 @@ func (a *API) handleCreateAIWorkload(w http.ResponseWriter, r *http.Request) err
 	}
 	if agg {
 		return aggregateWriteConflict(project, "register the workload on the member project that runs it")
+	}
+	existing, err := st.ListAIWorkloads(r.Context(), []string{project}, maxAIWorkloadsPerProject)
+	if err != nil {
+		return err
+	}
+	if len(existing) >= maxAIWorkloadsPerProject {
+		return &apiError{status: http.StatusConflict, message: fmt.Sprintf("this project already has %d workloads, the most one project can register; delete one first", maxAIWorkloadsPerProject)}
 	}
 	now := time.Now()
 	wl := storage.AIWorkload{ID: newAIGatewayID(), Project: project, Name: req.Name, Kind: req.Kind, Owner: req.Owner,
@@ -166,7 +175,7 @@ func (a *API) handleDeleteAIWorkload(w http.ResponseWriter, r *http.Request) err
 	if _, err := st.GetAIWorkload(r.Context(), project, id); err != nil {
 		return err
 	}
-	keys, err := st.ListAIGatewayKeys(r.Context(), project, id)
+	keys, err := st.ListAIGatewayKeys(r.Context(), project, id, maxAIGatewayKeysListed)
 	if err != nil {
 		return err
 	}

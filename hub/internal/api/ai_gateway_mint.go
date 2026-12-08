@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -25,7 +26,7 @@ import (
 // cannot be revoked (the row then stays pending) — creating blind would risk
 // a second key for the same row.
 func (a *API) reconcilePendingAIGatewayKeys(ctx context.Context, st storage.Store, project, workloadID string) error {
-	keys, err := st.ListAIGatewayKeys(ctx, project, workloadID)
+	keys, err := st.ListAIGatewayKeys(ctx, project, workloadID, maxAIGatewayKeysListed)
 	if err != nil {
 		return err
 	}
@@ -60,10 +61,22 @@ func (a *API) reconcilePendingAIGatewayKeys(ctx context.Context, st storage.Stor
 
 // mintAIGatewayKey is the two-phase create: pending row → upstream key →
 // active row. On an upstream failure the pending row STAYS for the reconcile.
+// capLive refuses (409) a workload already holding maxLiveAIGatewayKeys live
+// keys — counted after the reconcile; a rotation passes false (it replaces).
 func (a *API) mintAIGatewayKey(ctx context.Context, st storage.Store, project string, wl storage.AIWorkload,
-	name string, expiresAt *time.Time, policy aigateway.Policy, createdBy string) (storage.AIGatewayKey, string, error) {
+	name string, expiresAt *time.Time, policy aigateway.Policy, createdBy string, capLive bool) (storage.AIGatewayKey, string, error) {
 	if err := a.reconcilePendingAIGatewayKeys(ctx, st, project, wl.ID); err != nil {
 		return storage.AIGatewayKey{}, "", err
+	}
+	if capLive {
+		keys, err := st.ListAIGatewayKeys(ctx, project, wl.ID, maxAIGatewayKeysListed)
+		if err != nil {
+			return storage.AIGatewayKey{}, "", err
+		}
+		if liveKeyCount(keys) >= maxLiveAIGatewayKeys {
+			return storage.AIGatewayKey{}, "", &apiError{status: http.StatusConflict,
+				message: fmt.Sprintf("this workload already has %d live keys, the most one workload can hold; revoke one first", maxLiveAIGatewayKeys)}
+		}
 	}
 	now := a.now()
 	k := storage.AIGatewayKey{ID: newAIGatewayID(), Project: project, WorkloadID: wl.ID, Name: name,
@@ -133,7 +146,7 @@ func (a *API) handleRotateAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 	if err != nil {
 		return aiGatewayError(err)
 	}
-	k, secret, err := a.mintAIGatewayKey(r.Context(), st, project, wl, old.Name, a.renewedExpiry(old), policy, identityUserID(r.Context()))
+	k, secret, err := a.mintAIGatewayKey(r.Context(), st, project, wl, old.Name, a.renewedExpiry(old), policy, identityUserID(r.Context()), false)
 	if err != nil {
 		return err
 	}

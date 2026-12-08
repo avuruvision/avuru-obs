@@ -1693,10 +1693,13 @@ type Store interface {
 	SaveAIWorkload(ctx context.Context, w AIWorkload) error
 	SaveAIGatewayKey(ctx context.Context, k AIGatewayKey) error
 	ResolveAIGatewayKeys(ctx context.Context, upstreamIDs []string) (map[string]AIGatewayKeyOwner, error)
-	ListAIWorkloads(ctx context.Context, tenants []string) ([]AIWorkload, error)
+	// The two lists are bounded by limit (> 0). ListAIGatewayKeys returns the
+	// live keys (active, pending) BEFORE the revoked ones, each newest first,
+	// so a long rotation history can never push a live key out of the page.
+	ListAIWorkloads(ctx context.Context, tenants []string, limit int) ([]AIWorkload, error)
 	GetAIWorkload(ctx context.Context, project, id string) (AIWorkload, error)
 	DeleteAIWorkload(ctx context.Context, project, id string) error
-	ListAIGatewayKeys(ctx context.Context, project, workloadID string) ([]AIGatewayKey, error)
+	ListAIGatewayKeys(ctx context.Context, project, workloadID string, limit int) ([]AIGatewayKey, error)
 	GetAIGatewayKey(ctx context.Context, project, id string) (AIGatewayKey, error)
 	// Alerting (module alerting).
 	LoadAlertStates(ctx context.Context, tenant string) ([]AlertState, error)

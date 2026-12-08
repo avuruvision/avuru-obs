@@ -1284,7 +1284,7 @@ func (f *Fake) ResolveAIGatewayKeys(_ context.Context, ids []string) (map[string
 // ListAIWorkloads filters by tenant set and sorts (Project, Name, ID) — no
 // locking, matching the rest of the fake's unsynchronized map fields (see
 // SaveAIWorkload above).
-func (f *Fake) ListAIWorkloads(_ context.Context, tenants []string) ([]storage.AIWorkload, error) {
+func (f *Fake) ListAIWorkloads(_ context.Context, tenants []string, limit int) ([]storage.AIWorkload, error) {
 	in := map[string]bool{}
 	for _, t := range tenants {
 		in[t] = true
@@ -1304,6 +1304,9 @@ func (f *Fake) ListAIWorkloads(_ context.Context, tenants []string) ([]storage.A
 		}
 		return out[i].ID < out[j].ID
 	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
 	return out, nil
 }
 
@@ -1325,7 +1328,9 @@ func (f *Fake) DeleteAIWorkload(_ context.Context, project, id string) error {
 	return nil
 }
 
-func (f *Fake) ListAIGatewayKeys(_ context.Context, project, workloadID string) ([]storage.AIGatewayKey, error) {
+// ListAIGatewayKeys mirrors the real read: live keys before revoked ones,
+// each newest first, at most limit.
+func (f *Fake) ListAIGatewayKeys(_ context.Context, project, workloadID string, limit int) ([]storage.AIGatewayKey, error) {
 	var out []storage.AIGatewayKey
 	for _, k := range f.AIGatewayKeys {
 		if k.Project == project && k.WorkloadID == workloadID {
@@ -1333,11 +1338,18 @@ func (f *Fake) ListAIGatewayKeys(_ context.Context, project, workloadID string) 
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
+		ri, rj := out[i].State == storage.AIGatewayKeyRevoked, out[j].State == storage.AIGatewayKeyRevoked
+		if ri != rj {
+			return !ri
+		}
 		if !out[i].CreatedAt.Equal(out[j].CreatedAt) {
 			return out[i].CreatedAt.After(out[j].CreatedAt)
 		}
 		return out[i].ID < out[j].ID
 	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
 	return out, nil
 }
 
