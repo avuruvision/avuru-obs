@@ -47,9 +47,16 @@ When a release is cut, that block is renamed to the version with its date.
   per-minute limits the gateway enforces before a request reaches a provider.
   It is done from `/api/v1/ai/workloads` or from the Workloads and Access &
   budgets tabs, which appear on the AI screen only when the gateway is
-  configured. A key is shown once, expires, and can be revoked or rotated.
-  Rotation still delivers the new key if revoking the old one fails, and says
-  the old key is still active. Every route needs a grant on that project, so
+  configured. A key is shown once and can carry an expiry. You can revoke or
+  rotate it. A rotated key gets the old key's full lifetime again, counted
+  from the rotation, so expired keys can be rotated too. A key past its expiry
+  shows as expired, not active. If revoking the old key fails, rotation still
+  delivers the new key and says the old one is still active. Revoking a key
+  the gateway no longer knows marks it revoked. Saving a policy returns what
+  the gateway holds afterwards, and lifting an allowlist or clearing a budget
+  or a limit takes effect at the gateway. A project can hold 500 workloads and
+  a workload 20 live keys; one more is refused with a 409. Every route needs a
+  grant on that project, so
   two projects cannot read, charge or manage each other's workloads, and a
   forged tenant header is refused as everywhere else. Creating a key is a
   two-step operation: a pending key left by an interrupted create is revoked
