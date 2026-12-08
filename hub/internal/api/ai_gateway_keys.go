@@ -71,14 +71,22 @@ type aiGatewayKeyDTO struct {
 	Prefix     string     `json:"prefix"`
 	State      string     `json:"state"`
 	ExpiresAt  *time.Time `json:"expiresAt,omitempty"`
-	CreatedBy  string     `json:"createdBy,omitempty"`
-	CreatedAt  time.Time  `json:"createdAt"`
-	UpdatedAt  time.Time  `json:"updatedAt"`
+	// Expired: past ExpiresAt. The hub state stays "active" (the gateway
+	// enforces expiry; the key can still be revoked or rotated), so the
+	// screen is told in so many words instead of drawing it as live.
+	Expired   bool      `json:"expired,omitempty"`
+	CreatedBy string    `json:"createdBy,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
-func toAIGatewayKeyDTO(k storage.AIGatewayKey) aiGatewayKeyDTO {
+func keyExpired(k storage.AIGatewayKey, now time.Time) bool {
+	return k.ExpiresAt != nil && !k.ExpiresAt.After(now)
+}
+
+func toAIGatewayKeyDTO(k storage.AIGatewayKey, now time.Time) aiGatewayKeyDTO {
 	return aiGatewayKeyDTO{ID: k.ID, WorkloadID: k.WorkloadID, Name: k.Name, Prefix: k.Prefix, State: k.State,
-		ExpiresAt: k.ExpiresAt, CreatedBy: k.CreatedBy, CreatedAt: k.CreatedAt, UpdatedAt: k.UpdatedAt}
+		ExpiresAt: k.ExpiresAt, Expired: keyExpired(k, now), CreatedBy: k.CreatedBy, CreatedAt: k.CreatedAt, UpdatedAt: k.UpdatedAt}
 }
 
 type aiGatewayKeysResponse struct {
@@ -123,7 +131,7 @@ func (a *API) handleListAIGatewayKeys(w http.ResponseWriter, r *http.Request) er
 		if k.State == storage.AIGatewayKeyPending {
 			continue // an interrupted create is the reconcile's business, not the viewer's
 		}
-		out = append(out, toAIGatewayKeyDTO(k))
+		out = append(out, toAIGatewayKeyDTO(k, a.now()))
 	}
 	writeJSON(w, http.StatusOK, aiGatewayKeysResponse{Keys: out})
 	return nil
@@ -158,7 +166,7 @@ func (a *API) handleCreateAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 		if *req.ExpiresInDays <= 0 || *req.ExpiresInDays > maxAIGatewayKeyExpiry {
 			return badRequest("expiresInDays must be between 1 and %d", maxAIGatewayKeyExpiry)
 		}
-		t := time.Now().Add(time.Duration(*req.ExpiresInDays) * 24 * time.Hour).UTC()
+		t := a.now().Add(time.Duration(*req.ExpiresInDays) * 24 * time.Hour).UTC()
 		expiresAt = &t
 	}
 	if err := req.Policy.validate(); err != nil {
@@ -168,7 +176,7 @@ func (a *API) handleCreateAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusCreated, createdAIGatewayKeyResponse{aiGatewayKeyDTO: toAIGatewayKeyDTO(k), Key: secret, Policy: policyFromAdapter(policyToAdapter(req.Policy))})
+	writeJSON(w, http.StatusCreated, createdAIGatewayKeyResponse{aiGatewayKeyDTO: toAIGatewayKeyDTO(k, a.now()), Key: secret, Policy: policyFromAdapter(policyToAdapter(req.Policy))})
 	return nil
 }
 
