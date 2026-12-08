@@ -118,6 +118,13 @@ func (a *API) handleCreateAPIToken(w http.ResponseWriter, r *http.Request) error
 	if id == nil { // unreachable while the route requires auth; defensive
 		return unauthorized()
 	}
+	// A shared identity must not hold a personal credential. The demo account
+	// is one login used by every visitor and the anonymous identity has no
+	// user row at all, so a token on either would outlive the visit and belong
+	// to no one. Recognized by id, never by e-mail (see auth.DemoViewerID).
+	if id.Anonymous || id.UserID == auth.DemoViewerID {
+		return forbidden("this shared identity cannot create API tokens")
+	}
 	var req createAPITokenRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&req); err != nil {
 		return decodeJSONError(err)
