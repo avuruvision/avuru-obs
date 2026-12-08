@@ -2,8 +2,11 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"strings"
 
+	"github.com/avuru/avuru-obs/hub/internal/aigateway"
 	"github.com/avuru/avuru-obs/hub/internal/auth"
 	"github.com/avuru/avuru-obs/hub/internal/storage"
 )
@@ -30,8 +33,10 @@ func (a *API) handleGetAIGatewayPolicy(w http.ResponseWriter, r *http.Request) e
 }
 
 // handlePutAIGatewayPolicy writes the policy to the gateway — the authority
-// for enforcement. The hub keeps no copy: what the screen shows is what the
-// gateway holds.
+// for enforcement — then reads it BACK and answers with that. The hub keeps
+// no copy: what the screen shows is what the gateway holds. A gateway that
+// holds something other than what was sent (Bifrost keeps a field the write
+// left out) is reported as a 502 naming what it holds, never a 200 echo.
 func (a *API) handlePutAIGatewayPolicy(w http.ResponseWriter, r *http.Request) error {
 	project, err := a.project(r, auth.RoleAdmin)
 	if err != nil {
@@ -52,11 +57,61 @@ func (a *API) handlePutAIGatewayPolicy(w http.ResponseWriter, r *http.Request) e
 	if err := p.validate(); err != nil {
 		return err
 	}
-	if err := a.cfg.AIGateway.SetPolicy(r.Context(), k.UpstreamID, policyToAdapter(p)); err != nil {
+	sent := policyToAdapter(p)
+	if err := a.cfg.AIGateway.SetPolicy(r.Context(), k.UpstreamID, sent); err != nil {
 		return aiGatewayError(err)
 	}
-	writeJSON(w, http.StatusOK, policyFromAdapter(policyToAdapter(p)))
+	held, err := a.cfg.AIGateway.GetPolicy(r.Context(), k.UpstreamID)
+	if err != nil {
+		return &apiError{status: http.StatusBadGateway, message: "AI gateway accepted the policy but could not be read back: " + aiGatewayError(err).Error()}
+	}
+	if !samePolicy(sent, held) {
+		return &apiError{status: http.StatusBadGateway, message: "AI gateway did not apply the policy as sent; it holds " + describePolicy(held)}
+	}
+	writeJSON(w, http.StatusOK, policyFromAdapter(held))
 	return nil
+}
+
+// samePolicy compares what was sent with what the gateway holds: models as a
+// set (a gateway may reorder or de-duplicate them), limits by value.
+func samePolicy(a, b aigateway.Policy) bool {
+	set := func(ms []string) map[string]bool {
+		out := map[string]bool{}
+		for _, m := range ms {
+			out[m] = true
+		}
+		return out
+	}
+	am, bm := set(a.AllowedModels), set(b.AllowedModels)
+	if len(am) != len(bm) {
+		return false
+	}
+	for m := range am {
+		if !bm[m] {
+			return false
+		}
+	}
+	eqF := func(x, y *float64) bool { return (x == nil) == (y == nil) && (x == nil || *x == *y) }
+	eqI := func(x, y *int) bool { return (x == nil) == (y == nil) && (x == nil || *x == *y) }
+	return eqF(a.MonthlyBudgetUSD, b.MonthlyBudgetUSD) && eqI(a.RequestsPerMinute, b.RequestsPerMinute) && eqI(a.TokensPerMinute, b.TokensPerMinute)
+}
+
+func describePolicy(p aigateway.Policy) string {
+	models := "any model"
+	if len(p.AllowedModels) > 0 {
+		models = "models " + strings.Join(p.AllowedModels, ", ")
+	}
+	budget := "no budget"
+	if p.MonthlyBudgetUSD != nil {
+		budget = fmt.Sprintf("a budget of %g USD a month", *p.MonthlyBudgetUSD)
+	}
+	limit := func(v *int, unit string) string {
+		if v == nil {
+			return "no " + unit + " limit"
+		}
+		return fmt.Sprintf("%d %ss a minute", *v, unit)
+	}
+	return fmt.Sprintf("%s, %s, %s, %s", models, budget, limit(p.RequestsPerMinute, "request"), limit(p.TokensPerMinute, "token"))
 }
 
 type aiKeyUsageDTO struct {

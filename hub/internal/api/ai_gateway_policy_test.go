@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"sort"
 	"strings"
 	"testing"
 
@@ -80,5 +81,46 @@ func TestCapabilitiesAIGateway(t *testing.T) {
 				t.Errorf("aiGateway = %v, want %v", resp.AIGateway, tc.want)
 			}
 		})
+	}
+}
+
+// The PUT answers with the policy the GATEWAY holds after the write, read
+// back from it — here a gateway that normalises the model order.
+func TestAIGatewayPolicyPutReturnsWhatTheGatewayHolds(t *testing.T) {
+	fake := &storagetest.Fake{}
+	gw := aigateway.NewFake()
+	gw.ApplyPolicy = func(_, sent aigateway.Policy) aigateway.Policy {
+		sent.AllowedModels = append([]string(nil), sent.AllowedModels...)
+		sort.Strings(sent.AllowedModels)
+		return sent
+	}
+	mux, c := aiGatewayMux(t, fake, gw)
+	seedWorkload(fake, "payments", "wl1")
+	w := aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys", c["padmin"], "payments", `{"name":"prod"}`)
+	var k keyResp
+	_ = json.Unmarshal(w.Body.Bytes(), &k)
+	w = aiDo(mux, "PUT", "/api/v1/ai/workloads/wl1/keys/"+k.ID+"/policy", c["padmin"], "payments", `{"allowedModels":["gpt-4o-mini","gpt-4o"]}`)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"allowedModels":["gpt-4o","gpt-4o-mini"]`) {
+		t.Fatalf("put: %d %s, want the gateway's order (read back), not the request's", w.Code, w.Body)
+	}
+	if gw.Calls[len(gw.Calls)-1] != "GetPolicy" {
+		t.Errorf("the answer must come from a read-back after the write: calls %v", gw.Calls)
+	}
+}
+
+// A gateway that did not apply the write as sent is reported, never answered
+// with a 200 echo of the request: Bifrost v2.2.1 kept an omitted budget.
+func TestAIGatewayPolicyPutReportsAPolicyTheGatewayDidNotApply(t *testing.T) {
+	fake := &storagetest.Fake{}
+	gw := aigateway.NewFake()
+	gw.ApplyPolicy = aigateway.PartialUpdate
+	mux, c := aiGatewayMux(t, fake, gw)
+	seedWorkload(fake, "payments", "wl1")
+	w := aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys", c["padmin"], "payments", `{"name":"prod","policy":{"monthlyBudgetUsd":10}}`)
+	var k keyResp
+	_ = json.Unmarshal(w.Body.Bytes(), &k)
+	w = aiDo(mux, "PUT", "/api/v1/ai/workloads/wl1/keys/"+k.ID+"/policy", c["padmin"], "payments", `{"allowedModels":[]}`)
+	if w.Code != 502 || !strings.Contains(w.Body.String(), "10 USD") {
+		t.Fatalf("clearing a budget the gateway kept: %d %s, want 502 naming what the gateway holds", w.Code, w.Body)
 	}
 }

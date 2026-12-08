@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,8 +16,15 @@ import (
 // (docs/runbooks/ai-gateway-qualification.md, "Recorded shapes"). Update the
 // bodies here in the same commit as the client if the runbook differs.
 func bifrostFake(t *testing.T) (*httptest.Server, *[]map[string]any) {
+	srv, creates, _ := bifrostFakeWithPuts(t)
+	return srv, creates
+}
+
+// bifrostFakeWithPuts also returns every PUT body the fake received.
+func bifrostFakeWithPuts(t *testing.T) (*httptest.Server, *[]map[string]any, *[]map[string]any) {
 	t.Helper()
 	var creates []map[string]any
+	puts := &[]map[string]any{}
 	keys := map[string]map[string]any{}
 	mux := http.NewServeMux()
 	auth := func(r *http.Request) bool {
@@ -33,7 +41,11 @@ func bifrostFake(t *testing.T) (*httptest.Server, *[]map[string]any) {
 		creates = append(creates, body)
 		id := "vk-" + body["name"].(string)
 		keys[id] = map[string]any{"id": id, "name": body["name"], "value": "sk-bf-" + id, "is_active": true,
+			"allow_all_providers": body["allow_all_providers"] == true, "provider_configs": orEmpty(body["provider_configs"]),
 			"budgets": []any{map[string]any{"max_limit": 5.0, "current_usage": 1.25, "reset_duration": "1M"}}}
+		if rl, ok := body["rate_limit"]; ok {
+			keys[id]["rate_limit"] = rl
+		}
 		w.WriteHeader(201)
 		_ = json.NewEncoder(w).Encode(map[string]any{"virtual_key": keys[id]})
 	})
@@ -62,15 +74,66 @@ func bifrostFake(t *testing.T) (*httptest.Server, *[]map[string]any) {
 			w.WriteHeader(404)
 			return
 		}
-		var patch map[string]any
-		_ = json.NewDecoder(r.Body).Decode(&patch)
-		for f, v := range patch {
-			k[f] = v
-		}
+		raw, _ := io.ReadAll(r.Body)
+		var patch, record map[string]any
+		_ = json.Unmarshal(raw, &patch)
+		_ = json.Unmarshal(raw, &record) // a separate copy: applyV221Update mutates patch
+		*puts = append(*puts, record)
+		applyV221Update(k, patch)
 		_ = json.NewEncoder(w).Encode(map[string]any{"virtual_key": k})
 	})
 	mux.HandleFunc("GET /boom", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(500) })
-	return httptest.NewServer(mux), &creates
+	return httptest.NewServer(mux), &creates, puts
+}
+
+func orEmpty(v any) any {
+	if v == nil {
+		return []any{}
+	}
+	return v
+}
+
+// applyV221Update is Bifrost v2.2.1's PUT /api/governance/virtual-keys/{id}
+// (transports/bifrost-http/handlers/governance.go, updateVirtualKey, tag
+// transports/v2.2.1): every field is "leave unchanged" when ABSENT (or null);
+// provider_configs and budgets REPLACE the stored set when present, so []
+// clears them; rate_limit with no field set removes the limit, and with any
+// field set replaces all four (an unset one is cleared). A budget keeps its
+// usage when its reset_duration matches the stored one.
+func applyV221Update(k map[string]any, patch map[string]any) {
+	for _, f := range []string{"name", "is_active", "expires_at", "allow_all_providers"} {
+		if v, ok := patch[f]; ok && v != nil {
+			k[f] = v
+		}
+	}
+	if v, ok := patch["provider_configs"]; ok && v != nil {
+		k["provider_configs"] = v
+	}
+	if v, ok := patch["budgets"]; ok && v != nil {
+		usage := map[string]any{}
+		if old, ok := k["budgets"].([]any); ok {
+			for _, b := range old {
+				bm := b.(map[string]any)
+				usage[bm["reset_duration"].(string)] = bm["current_usage"]
+			}
+		}
+		var next []any
+		for _, b := range v.([]any) {
+			bm := b.(map[string]any)
+			if u, ok := usage[bm["reset_duration"].(string)]; ok {
+				bm["current_usage"] = u
+			}
+			next = append(next, bm)
+		}
+		k["budgets"] = next
+	}
+	if v, ok := patch["rate_limit"]; ok && v != nil {
+		if rl := v.(map[string]any); len(rl) == 0 {
+			delete(k, "rate_limit")
+		} else {
+			k["rate_limit"] = rl
+		}
+	}
 }
 
 func TestBifrostCreateKeyMapsPolicy(t *testing.T) {

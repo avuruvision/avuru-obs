@@ -24,8 +24,34 @@ type Fake struct {
 	Err  error
 	// RevokeErr, when it has an entry for an upstream id, fails RevokeKey for that id only.
 	RevokeErr map[string]error
-	Calls     []string
-	next      int
+	// ApplyPolicy is how this gateway turns a policy write into the policy it
+	// holds; nil replaces it outright. A test sets it to model a gateway that
+	// normalises a write, or applies only part of it (Bifrost v2.2.1 treats an
+	// absent field as "unchanged") — the handler must report what the gateway
+	// HOLDS, never echo what it sent.
+	ApplyPolicy func(held, sent Policy) Policy
+	Calls       []string
+	next        int
+}
+
+// PartialUpdate models a gateway that keeps any field the write left empty:
+// what Bifrost v2.2.1 did with the hub's first policy body, which omitted
+// cleared fields. For ApplyPolicy.
+func PartialUpdate(held, sent Policy) Policy {
+	out := held
+	if len(sent.AllowedModels) > 0 {
+		out.AllowedModels = sent.AllowedModels
+	}
+	if sent.MonthlyBudgetUSD != nil {
+		out.MonthlyBudgetUSD = sent.MonthlyBudgetUSD
+	}
+	if sent.RequestsPerMinute != nil {
+		out.RequestsPerMinute = sent.RequestsPerMinute
+	}
+	if sent.TokensPerMinute != nil {
+		out.TokensPerMinute = sent.TokensPerMinute
+	}
+	return out
 }
 
 func NewFake() *Fake { return &Fake{Keys: map[string]*FakeKey{}} }
@@ -111,6 +137,9 @@ func (f *Fake) SetPolicy(_ context.Context, id string, p Policy) error {
 	k, ok := f.Keys[id]
 	if !ok {
 		return ErrNotFound
+	}
+	if f.ApplyPolicy != nil {
+		p = f.ApplyPolicy(k.Policy, p)
 	}
 	k.Policy = p
 	return nil
