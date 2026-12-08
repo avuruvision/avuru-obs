@@ -162,7 +162,7 @@ func (a *API) handleRotateAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 			// The new secret exists only in this response: never trade it for
 			// a 500. Revoking the row again later is idempotent at the gateway.
 			slog.Error("rotate: old key revoked at the gateway but not recorded", "key", old.ID, "error", err)
-			resp.Warning = "the previous key was revoked at the gateway, but the hub could not record it; revoke it again from the list to update its state"
+			resp.Warning = "the gateway revoked the previous key, but the hub could not record that; revoke it again from the list so it shows as revoked"
 		}
 	}
 	resp.OldKeyRevoked = &revoked

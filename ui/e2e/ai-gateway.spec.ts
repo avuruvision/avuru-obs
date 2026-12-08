@@ -203,7 +203,7 @@ test.describe("AI gateway management", () => {
         json: {
           id: "key-new", workloadId: "wl-x", name: "prod", prefix: RAW_KEY.slice(0, 12), state: "active",
           createdAt: now, updatedAt: now, key: RAW_KEY, policy: { allowedModels: [] },
-          oldKeyRevoked: true, warning: "the previous key was revoked at the gateway, but the hub could not record it",
+          oldKeyRevoked: true, warning: "the gateway revoked the previous key, but the hub could not record that",
         },
       }),
     );
@@ -214,7 +214,7 @@ test.describe("AI gateway management", () => {
     await page.getByRole("button", { name: "Confirm rotate key prod" }).click();
     await expect(page.getByTestId("ai-key-secret")).toHaveText(RAW_KEY);
     const warning = page.getByTestId("ai-key-warning");
-    await expect(warning).toContainText("could not record it");
+    await expect(warning).toContainText("could not record that");
     await expect(warning).toContainText("Revoke it again");
     await expect(warning).not.toContainText("still active");
   });

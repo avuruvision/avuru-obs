@@ -27,7 +27,7 @@ export function RevealPanel({ created, inferenceUrl, onDone }: { created: Create
         <p role="alert" className="flex items-start gap-2 rounded-lg border border-warning/60 bg-warning/10 p-2 text-xs font-medium" data-testid="ai-key-warning">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
           <span>
-            The previous key is revoked at the gateway, but this screen could not record it. Revoke it again from the list below to update its state.
+            The gateway revoked the previous key, but the hub could not record that. Revoke it again from the list below so it shows as revoked.
           </span>
         </p>
       )}
