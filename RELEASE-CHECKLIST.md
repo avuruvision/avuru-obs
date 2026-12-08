@@ -10,6 +10,7 @@ process and the branch/version model.
 - [ ] [CHANGELOG.md](CHANGELOG.md): `Unreleased` finalized into `## [X.Y.Z] — <date>`, with a fresh empty `Unreleased` above it.
 - [ ] `make version-set V=X.Y.Z` applied (no `-SNAPSHOT`); `make version` prints `X.Y.Z`.
 - [ ] Component versions agree: `ui/package.json` reads `X.Y.Z`.
+- [ ] The README status line names `vX.Y.Z` and today's date (`make version-set` writes it; `tools/check-readme-version.sh` confirms it against the changelog).
 - [ ] `make notices` run — [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) regenerated and committed (Apache §4 attribution for bundled dependencies).
 - [ ] Release commit is **signed** (`git log --show-signature -1`).
 

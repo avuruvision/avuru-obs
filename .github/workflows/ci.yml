@@ -137,6 +137,10 @@ jobs:
       # a Secret object into a ConfigMap.
       - name: lint + render-time assertions
         run: make helm-check
+      # The README is what a visitor reads first; it lagged four releases
+      # behind once. Fails when its status line and the changelog disagree.
+      - name: README names the latest release
+        run: tools/check-readme-version.sh
       # The one case template-test.sh does not cover.
       - name: template against external ClickHouse
         run: |
