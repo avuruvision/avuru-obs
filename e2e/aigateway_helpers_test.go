@@ -26,7 +26,24 @@ import (
 var (
 	aigwURL    = envOr("AVURUOBS_E2E_AIGATEWAY_URL", "http://localhost:18090")
 	mockLLMURL = envOr("AVURUOBS_E2E_MOCKLLM_URL", "http://localhost:18091")
+	// aigwAdmin is "user:password" for Bifrost's management API when the run
+	// has governance auth ON, as the chart ships it (make e2e-aigateway-auth).
+	// Empty: the compose configs' auth-off mode.
+	aigwAdmin = os.Getenv("AVURUOBS_E2E_AIGATEWAY_ADMIN")
 )
+
+// govRequest builds a management-API request, with the admin's HTTP Basic
+// credentials when the run has governance auth on.
+func govRequest(method, path string, body io.Reader) *http.Request {
+	req, _ := http.NewRequest(method, aigwURL+path, body)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if u, p, ok := strings.Cut(aigwAdmin, ":"); ok {
+		req.SetBasicAuth(u, p)
+	}
+	return req
+}
 
 // RECORD (Task 6-8 make-target run): `make e2e-aigateway` starts `go test`
 // immediately after `docker compose up -d` returns for gateway/mockllm/
@@ -112,7 +129,7 @@ func createVK(t *testing.T, spec vkSpec) createdVK {
 		spec.AllowAllProviders = true
 	}
 	body, _ := json.Marshal(spec)
-	resp, err := http.Post(aigwURL+"/api/governance/virtual-keys", "application/json", bytes.NewReader(body))
+	resp, err := http.DefaultClient.Do(govRequest(http.MethodPost, "/api/governance/virtual-keys", bytes.NewReader(body)))
 	if err != nil {
 		t.Fatalf("create VK: %v", err)
 	}
@@ -161,9 +178,7 @@ func decodeVK(raw []byte) (createdVK, error) {
 func updateVK(t *testing.T, id string, patch map[string]any) {
 	t.Helper()
 	body, _ := json.Marshal(patch)
-	req, _ := http.NewRequest(http.MethodPut, aigwURL+"/api/governance/virtual-keys/"+url.PathEscape(id), bytes.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := http.DefaultClient.Do(govRequest(http.MethodPut, "/api/governance/virtual-keys/"+url.PathEscape(id), bytes.NewReader(body)))
 	if err != nil {
 		t.Fatalf("update VK: %v", err)
 	}
@@ -175,8 +190,7 @@ func updateVK(t *testing.T, id string, patch map[string]any) {
 }
 
 func deleteVK(id string) error {
-	req, _ := http.NewRequest(http.MethodDelete, aigwURL+"/api/governance/virtual-keys/"+url.PathEscape(id), nil)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := http.DefaultClient.Do(govRequest(http.MethodDelete, "/api/governance/virtual-keys/"+url.PathEscape(id), nil))
 	if err != nil {
 		return err
 	}
@@ -384,7 +398,7 @@ func composeAIGateway(t *testing.T, args ...string) {
 func waitAIGatewayReady(t *testing.T) {
 	t.Helper()
 	poll(t, 90*time.Second, func() error {
-		resp, err := http.Get(aigwURL + "/api/governance/virtual-keys")
+		resp, err := http.DefaultClient.Do(govRequest(http.MethodGet, "/api/governance/virtual-keys", nil))
 		if err != nil {
 			return err
 		}

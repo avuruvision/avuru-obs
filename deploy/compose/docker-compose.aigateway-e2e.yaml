@@ -6,6 +6,7 @@
 #   make e2e-aigateway              # content OFF at both Bifrost controls (the shipped default)
 #   make e2e-aigateway-content-on   # content ON — proves the suppression assertion can fail
 #   make e2e-aigateway-attribution  # Bifrost exports to the attributed receiver (plan 2)
+#   make e2e-aigateway-auth         # the same, with governance auth ON as the chart ships it
 #
 # Bifrost is pinned BY DIGEST; the value must match agent_docs/tech_stack.md.
 services:
@@ -18,10 +19,11 @@ services:
       AVURUOBS_AI_GATEWAY_URL: http://ai-gateway:8080
       AVURUOBS_AI_GATEWAY_INFERENCE_URL: http://localhost:18090
       AVURUOBS_AI_GATEWAY_PROVIDERS: openai,anthropic
-      # Governance auth is off in the compose Bifrost config (plan 1 recorded
-      # the mechanism; the chart turns it on). Empty username = no auth header.
-      AVURUOBS_AI_GATEWAY_ADMIN_USERNAME: ""
-      AVURUOBS_AI_GATEWAY_ADMIN_PASSWORD: ""
+      # Governance auth is off in the default compose Bifrost configs (empty
+      # username = no auth header). make e2e-aigateway-auth turns it on, as
+      # the chart does, and hands the hub the admin credentials here.
+      AVURUOBS_AI_GATEWAY_ADMIN_USERNAME: ${AVURUOBS_AIGATEWAY_ADMIN_USERNAME:-}
+      AVURUOBS_AI_GATEWAY_ADMIN_PASSWORD: ${AVURUOBS_AIGATEWAY_ADMIN_PASSWORD:-}
     # No depends_on ai-gateway: gateway waits for hub and ai-gateway waits for
     # gateway, so it would be a cycle. The hub reaches the gateway lazily by
     # name; the Makefile starts ai-gateway right after the hub is healthy.
