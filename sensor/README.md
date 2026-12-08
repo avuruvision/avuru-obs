@@ -1,5 +1,9 @@
 # sensor/ — DaemonSet assembly
 
+> What this DaemonSet may touch on a node (privileges, host paths, cluster
+> role) is listed in [`deploy/helm/README.md`](../deploy/helm/README.md#what-the-node-agent-can-touch)
+> and pinned by `deploy/helm/template-test.sh`.
+
 The "sensor" is the per-node DaemonSet pod. It is shipped by the Helm chart
 (`deploy/helm/avuruobs/templates/sensor-*.yaml`, `sensor.enabled=true` by
 default). Composition:
