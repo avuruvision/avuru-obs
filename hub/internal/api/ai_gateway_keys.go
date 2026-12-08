@@ -122,7 +122,7 @@ func (a *API) handleListAIGatewayKeys(w http.ResponseWriter, r *http.Request) er
 	if _, err := st.GetAIWorkload(r.Context(), project, r.PathValue("id")); err != nil {
 		return err
 	}
-	keys, err := st.ListAIGatewayKeys(r.Context(), project, r.PathValue("id"))
+	keys, err := st.ListAIGatewayKeys(r.Context(), project, r.PathValue("id"), maxAIGatewayKeysListed)
 	if err != nil {
 		return err
 	}
@@ -172,7 +172,7 @@ func (a *API) handleCreateAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 	if err := req.Policy.validate(); err != nil {
 		return err
 	}
-	k, secret, err := a.mintAIGatewayKey(r.Context(), st, project, wl, req.Name, expiresAt, policyToAdapter(req.Policy), identityUserID(r.Context()))
+	k, secret, err := a.mintAIGatewayKey(r.Context(), st, project, wl, req.Name, expiresAt, policyToAdapter(req.Policy), identityUserID(r.Context()), true)
 	if err != nil {
 		return err
 	}

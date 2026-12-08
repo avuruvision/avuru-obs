@@ -145,7 +145,7 @@ func (a *API) handleAIWorkloadUsage(w http.ResponseWriter, r *http.Request) erro
 	if _, err := st.GetAIWorkload(r.Context(), project, r.PathValue("id")); err != nil {
 		return err
 	}
-	keys, err := st.ListAIGatewayKeys(r.Context(), project, r.PathValue("id"))
+	keys, err := st.ListAIGatewayKeys(r.Context(), project, r.PathValue("id"), maxAIGatewayKeysListed)
 	if err != nil {
 		return err
 	}

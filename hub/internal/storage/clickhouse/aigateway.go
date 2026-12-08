@@ -71,16 +71,21 @@ func scanAIWorkload(rows interface{ Scan(...any) error }) (storage.AIWorkload, e
 }
 
 // ListAIWorkloads returns live workloads for the tenant set, ordered for a
-// stable screen. FINAL collapses each (Project, Id) to its newest row; the
-// tables are bounded by what admins registered, so FINAL is cheap.
-func (s *Store) ListAIWorkloads(ctx context.Context, tenants []string) ([]storage.AIWorkload, error) {
+// stable screen, at most limit of them. FINAL collapses each (Project, Id) to
+// its newest row; the tables are bounded by what admins registered (the API
+// caps it per project), so FINAL is cheap.
+func (s *Store) ListAIWorkloads(ctx context.Context, tenants []string, limit int) ([]storage.AIWorkload, error) {
 	if err := requireTenants(tenants); err != nil {
 		return nil, err
+	}
+	if limit <= 0 {
+		return nil, fmt.Errorf("list ai workloads: limit must be positive, got %d", limit)
 	}
 	rows, err := s.conn.Query(ctx, `
 SELECT `+aiWorkloadCols+` FROM ai_workload FINAL
 WHERE Project IN (?) AND Deleted = 0
-ORDER BY Project, Name, Id`, tenants)
+ORDER BY Project, Name, Id
+LIMIT `+fmt.Sprint(limit), tenants)
 	if err != nil {
 		return nil, fmt.Errorf("list ai workloads: %w", err)
 	}
@@ -134,13 +139,20 @@ func scanAIKey(rows interface{ Scan(...any) error }) (storage.AIGatewayKey, erro
 	return k, err
 }
 
-// ListAIGatewayKeys returns every key of a workload in every state, newest
-// first. The API layer hides pending rows from viewers; the reconcile needs them.
-func (s *Store) ListAIGatewayKeys(ctx context.Context, project, workloadID string) ([]storage.AIGatewayKey, error) {
+// ListAIGatewayKeys returns a workload's keys in every state, at most limit:
+// live ones (active, pending) first, then revoked, each newest first — so the
+// rotation history (revoked rows accumulate) never pushes a live key out of
+// the page the API's guards read. The API layer hides pending rows from
+// viewers; the reconcile needs them.
+func (s *Store) ListAIGatewayKeys(ctx context.Context, project, workloadID string, limit int) ([]storage.AIGatewayKey, error) {
+	if limit <= 0 {
+		return nil, fmt.Errorf("list ai gateway keys: limit must be positive, got %d", limit)
+	}
 	rows, err := s.conn.Query(ctx, `
 SELECT `+aiKeyCols+` FROM ai_gateway_key FINAL
 WHERE Project = ? AND WorkloadId = ?
-ORDER BY CreatedAt DESC, Id`, project, workloadID)
+ORDER BY State = 'revoked', CreatedAt DESC, Id
+LIMIT `+fmt.Sprint(limit), project, workloadID)
 	if err != nil {
 		return nil, fmt.Errorf("list ai gateway keys: %w", err)
 	}

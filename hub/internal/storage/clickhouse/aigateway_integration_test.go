@@ -5,6 +5,7 @@ package clickhouse
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -78,11 +79,11 @@ func TestAIWorkloadsAndKeysCRUD(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	list, err := s.ListAIWorkloads(ctx, []string{"payments"})
+	list, err := s.ListAIWorkloads(ctx, []string{"payments"}, 100)
 	if err != nil || len(list) != 2 || list[0].Name != "agent" || list[1].Name != "checkout" {
 		t.Fatalf("payments workloads = %+v (err %v)", list, err)
 	}
-	list, _ = s.ListAIWorkloads(ctx, []string{"payments", "staging"})
+	list, _ = s.ListAIWorkloads(ctx, []string{"payments", "staging"}, 100)
 	if len(list) != 3 {
 		t.Fatalf("aggregate read = %d, want 3", len(list))
 	}
@@ -115,7 +116,7 @@ func TestAIWorkloadsAndKeysCRUD(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	keys, err := s.ListAIGatewayKeys(ctx, "payments", "w1")
+	keys, err := s.ListAIGatewayKeys(ctx, "payments", "w1", 100)
 	if err != nil || len(keys) != 3 || keys[0].ID != "k3" || keys[2].ID != "k1" {
 		t.Fatalf("keys = %+v (err %v), want k3,k2,k1 newest first", keys, err)
 	}
@@ -135,7 +136,47 @@ func TestAIWorkloadsAndKeysCRUD(t *testing.T) {
 	if err := s.DeleteAIWorkload(ctx, "payments", "w2"); !errors.Is(err, storage.ErrNotFound) {
 		t.Fatalf("second delete: %v, want ErrNotFound", err)
 	}
-	if list, _ := s.ListAIWorkloads(ctx, []string{"payments"}); len(list) != 1 {
+	if list, _ := s.ListAIWorkloads(ctx, []string{"payments"}, 100); len(list) != 1 {
 		t.Fatalf("after delete: %d workloads, want 1", len(list))
+	}
+}
+
+// Both lists carry a LIMIT, and the key list puts live keys first: a long
+// rotation history (revoked rows accumulate) must never push a live key out
+// of the bounded page the API's guards read.
+func TestAIGatewayListsAreBoundedAndLiveKeysComeFirst(t *testing.T) {
+	s := startClickHouse(t)
+	ctx := context.Background()
+	base := time.Now().Add(-time.Hour)
+	for i := 0; i < 7; i++ {
+		id := fmt.Sprintf("w%d", i)
+		if err := s.SaveAIWorkload(ctx, storage.AIWorkload{ID: id, Project: "payments", Name: id, Kind: "agent", CreatedAt: base, UpdatedAt: base}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if list, err := s.ListAIWorkloads(ctx, []string{"payments"}, 5); err != nil || len(list) != 5 || list[0].ID != "w0" {
+		t.Fatalf("workloads limit 5 = %d (err %v)", len(list), err)
+	}
+	// The live key is the OLDEST row; ten revoked ones are newer.
+	live := storage.AIGatewayKey{ID: "live", Project: "payments", WorkloadID: "w0", Name: "live", UpstreamName: "avuru:payments:w0:live", UpstreamID: "vk-live", State: storage.AIGatewayKeyActive, CreatedAt: base, UpdatedAt: base}
+	if err := s.SaveAIGatewayKey(ctx, live); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 10; i++ {
+		ts := base.Add(time.Duration(i+1) * time.Minute)
+		k := storage.AIGatewayKey{ID: fmt.Sprintf("r%02d", i), Project: "payments", WorkloadID: "w0", Name: "old", UpstreamName: fmt.Sprintf("avuru:payments:w0:r%02d", i), UpstreamID: fmt.Sprintf("vk-r%02d", i), State: storage.AIGatewayKeyRevoked, CreatedAt: ts, UpdatedAt: ts}
+		if err := s.SaveAIGatewayKey(ctx, k); err != nil {
+			t.Fatal(err)
+		}
+	}
+	keys, err := s.ListAIGatewayKeys(ctx, "payments", "w0", 3)
+	if err != nil || len(keys) != 3 {
+		t.Fatalf("keys limit 3 = %d (err %v)", len(keys), err)
+	}
+	if keys[0].ID != "live" || keys[1].ID != "r09" || keys[2].ID != "r08" {
+		t.Fatalf("order = %s,%s,%s — want the live key, then the newest revoked", keys[0].ID, keys[1].ID, keys[2].ID)
+	}
+	if _, err := s.ListAIGatewayKeys(ctx, "payments", "w0", 0); err == nil {
+		t.Fatal("a zero limit must be refused, never read as 'everything'")
 	}
 }
