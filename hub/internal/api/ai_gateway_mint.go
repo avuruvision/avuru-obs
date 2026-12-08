@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -109,7 +110,8 @@ func (a *API) renewedExpiry(old storage.AIGatewayKey) *time.Time {
 // lifetime, THEN revokes the old one — so the caller holds a working key before
 // the previous one stops. A revoke failure after a successful mint still
 // answers 201 with the new secret (shown once), oldKeyRevoked=false and a
-// warning; the old row stays active so it can be revoked again.
+// warning; the old row stays active so it can be revoked again. So does a
+// revoke the hub then fails to record (oldKeyRevoked=true, with a warning).
 func (a *API) handleRotateAIGatewayKey(w http.ResponseWriter, r *http.Request) error {
 	project, err := a.project(r, auth.RoleAdmin)
 	if err != nil {
@@ -144,7 +146,10 @@ func (a *API) handleRotateAIGatewayKey(w http.ResponseWriter, r *http.Request) e
 		old.State = storage.AIGatewayKeyRevoked
 		old.UpdatedAt = bump(old.UpdatedAt)
 		if err := st.SaveAIGatewayKey(r.Context(), old); err != nil {
-			return err
+			// The new secret exists only in this response: never trade it for
+			// a 500. Revoking the row again later is idempotent at the gateway.
+			slog.Error("rotate: old key revoked at the gateway but not recorded", "key", old.ID, "error", err)
+			resp.Warning = "the previous key was revoked at the gateway, but the hub could not record it; revoke it again from the list to update its state"
 		}
 	}
 	resp.OldKeyRevoked = &revoked
