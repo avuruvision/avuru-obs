@@ -100,7 +100,7 @@ func TestAIGatewayKeyReconcilePendingRows(t *testing.T) {
 	gw := aigateway.NewFake()
 	mux, c := aiGatewayMux(t, fake, gw)
 	seedWorkload(fake, "payments", "wl1")
-	now := time.Now()
+	now := time.Now().Add(-2 * time.Minute) // interrupted creates, well past the grace
 	// p-lost: pending, upstream twin EXISTS (secret never delivered) → twin revoked, row revoked.
 	// p-gone: pending, no twin → tombstoned (revoked), never minted.
 	fake.AIGatewayKeys = map[string]storage.AIGatewayKey{
@@ -204,7 +204,7 @@ func TestAIGatewayKeyReconcileTwinRevokeFailureIs502(t *testing.T) {
 	gw := aigateway.NewFake()
 	mux, c := aiGatewayMux(t, fake, gw)
 	seedWorkload(fake, "payments", "wl1")
-	now := time.Now()
+	now := time.Now().Add(-2 * time.Minute)
 	fake.AIGatewayKeys = map[string]storage.AIGatewayKey{
 		"p-lost": {ID: "p-lost", Project: "payments", WorkloadID: "wl1", Name: "lost", UpstreamName: "avuru:payments:wl1:p-lost", State: storage.AIGatewayKeyPending, CreatedAt: now, UpdatedAt: now},
 	}
@@ -254,5 +254,39 @@ func TestAIGatewayKeyRotateOldRevokeFailureStillDeliversNewSecret(t *testing.T) 
 	w = aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys/"+first.ID+"/rotate", c["padmin"], "payments", "")
 	if w.Code != 201 || !strings.Contains(w.Body.String(), `"oldKeyRevoked":true`) || strings.Contains(w.Body.String(), "warning") {
 		t.Fatalf("rotate ok: %d %s", w.Code, w.Body)
+	}
+}
+
+// A pending row younger than the grace belongs to a create that may still be
+// in flight: reconciling it would revoke the key that create just minted and
+// is about to hand out. Only rows past the grace are an interrupted create's.
+func TestAIGatewayKeyReconcileSparesAPendingRowInsideTheGrace(t *testing.T) {
+	fake := &storagetest.Fake{}
+	gw := aigateway.NewFake()
+	at := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	mux, c := aiGatewayMuxAt(t, fake, gw, func() time.Time { return at })
+	seedWorkload(fake, "payments", "wl1")
+	young, old := at.Add(-59*time.Second), at.Add(-61*time.Second)
+	fake.AIGatewayKeys = map[string]storage.AIGatewayKey{
+		"p-young": {ID: "p-young", Project: "payments", WorkloadID: "wl1", Name: "young", UpstreamName: "avuru:payments:wl1:p-young", State: storage.AIGatewayKeyPending, CreatedAt: young, UpdatedAt: young},
+		"p-old":   {ID: "p-old", Project: "payments", WorkloadID: "wl1", Name: "old", UpstreamName: "avuru:payments:wl1:p-old", State: storage.AIGatewayKeyPending, CreatedAt: old, UpdatedAt: old},
+	}
+	gw.Seed("vk-young", "avuru:payments:wl1:p-young", true)
+	gw.Seed("vk-old", "avuru:payments:wl1:p-old", true)
+
+	if w := aiDo(mux, "POST", "/api/v1/ai/workloads/wl1/keys", c["padmin"], "payments", `{"name":"new"}`); w.Code != 201 {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+	if r := fake.AIGatewayKeys["p-young"]; r.State != storage.AIGatewayKeyPending || !gw.Keys["vk-young"].Active {
+		t.Errorf("59 s old: row %s, upstream active %v — want untouched (a concurrent create's)", r.State, gw.Keys["vk-young"].Active)
+	}
+	if r := fake.AIGatewayKeys["p-old"]; r.State != storage.AIGatewayKeyRevoked || gw.Keys["vk-old"].Active {
+		t.Errorf("61 s old: row %s, upstream active %v — want reconciled (revoked both sides)", r.State, gw.Keys["vk-old"].Active)
+	}
+	// The new row is stamped with the hub's clock.
+	for _, r := range fake.AIGatewayKeys {
+		if r.Name == "new" && !r.CreatedAt.Equal(at) {
+			t.Errorf("new row CreatedAt = %v, want the injected clock %v", r.CreatedAt, at)
+		}
 	}
 }
