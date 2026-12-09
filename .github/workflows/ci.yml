@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        module: [sentryreceiver, avuruingestauth, tenantfromauth]
+        module: [sentryreceiver, avuruingestauth, tenantfromauth, aiattribution]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

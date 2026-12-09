@@ -1,6 +1,6 @@
 # Thin root dispatcher ONLY — build logic lives in each component
 # (agent_docs/development.md). Keep it that way.
-.PHONY: hub ui ui-image gateway-image agent-image check helm-check e2e e2e-compat e2e-helm e2e-ui dev dev-clean version version-set notices sync-hub-chart
+.PHONY: hub ui ui-image gateway-image agent-image check helm-check e2e e2e-compat e2e-helm e2e-ui dev dev-clean version version-set notices sync-hub-chart e2e-aigateway e2e-aigateway-content-on e2e-aigateway-attribution e2e-aigateway-auth
 
 COMPOSE := docker compose -f deploy/compose/docker-compose.yaml
 
@@ -67,7 +67,7 @@ agent-image:
 # Every in-repo gateway module is its own Go module (OCB resolves them via
 # `replaces`), so each needs building and testing explicitly — a module missing
 # from this list is a module CI does not gate.
-GATEWAY_MODULES := sentryreceiver avuruingestauth tenantfromauth
+GATEWAY_MODULES := sentryreceiver avuruingestauth tenantfromauth aiattribution
 
 # Every in-repo sensor module (like the gateway modules) is its own Go
 # module — a module missing from this list is a module CI does not gate.
@@ -75,6 +75,9 @@ SENSOR_MODULES := tdp-estimator
 # Client binaries under clients/ — separate modules with their own toolchains,
 # so they never weigh on the hub build.
 CLIENTS := cli grafana-datasource
+# Test-support tools under tools/ that are their own Go module and ship as an
+# image the e2e overlays build — a break there breaks an e2e, so `check` gates it.
+TOOLS := mockllm
 
 check:
 	@tools/check-readme-version.sh
@@ -90,6 +93,10 @@ check:
 	@for c in $(CLIENTS); do \
 		echo "== clients/$$c"; \
 		( cd clients/$$c && go build ./... && go vet ./... && go test ./... ) || exit 1; \
+	done
+	@for x in $(TOOLS); do \
+		echo "== tools/$$x"; \
+		( cd tools/$$x && go build ./... && go vet ./... && go test ./... ) || exit 1; \
 	done
 	cd ui && npm run lint && npm run build
 
@@ -122,6 +129,81 @@ e2e-compat:
 		AVURUOBS_E2E_CH_URL=http://localhost:18124 \
 		go test -tags=e2e -count=1 -v -run Compat ./... ; rc=$$? ; \
 	cd .. && $(COMPAT_COMPOSE) down -v && exit $$rc
+
+# OPT-IN AI-gateway qualification (design/2026-09-22-ai-gateway.md, plan 1):
+# Bifrost by digest + mockllm + a collector WITHOUT content redaction, so the
+# gateway's own content controls are what gets measured. Isolated project name
+# and remapped host ports (deploy/compose/docker-compose.aigateway-e2e.yaml).
+AIGATEWAY_COMPOSE := docker compose -p avuru-obs-aigateway-e2e \
+	-f deploy/compose/docker-compose.yaml \
+	-f deploy/compose/docker-compose.aigateway-e2e.yaml
+# The same prefix, relative to e2e/ — the suite drives `docker compose restart`
+# and `stop hub` itself for the persistence and outage checks.
+AIGATEWAY_COMPOSE_ARGS := -p avuru-obs-aigateway-e2e \
+	-f ../deploy/compose/docker-compose.yaml \
+	-f ../deploy/compose/docker-compose.aigateway-e2e.yaml
+
+e2e-aigateway: export AVURUOBS_AUTH_ADMIN_PASSWORD := e2e-admin-pw
+e2e-aigateway:
+	$(AIGATEWAY_COMPOSE) down -v --remove-orphans
+	$(AIGATEWAY_COMPOSE) up -d --build --wait clickhouse hub
+	$(AIGATEWAY_COMPOSE) up -d --build gateway mockllm ai-gateway
+	cd e2e && AVURUOBS_E2E_AIGATEWAY=1 \
+		AVURUOBS_E2E_HUB_URL=http://localhost:18086 \
+		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
+		AVURUOBS_E2E_COMPOSE_ARGS="$(AIGATEWAY_COMPOSE_ARGS)" \
+		go test -tags=e2e -count=1 -v -run 'AIGatewayQual' ./... ; rc=$$? ; \
+	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
+
+# Content ON at both controls: the sentinel MUST show up. This is the run that
+# proves the suppression test in e2e-aigateway is capable of failing.
+e2e-aigateway-content-on: export AVURUOBS_AUTH_ADMIN_PASSWORD := e2e-admin-pw
+e2e-aigateway-content-on: export AVURUOBS_AIGATEWAY_CONFIG := bifrost.config.content-on.json
+e2e-aigateway-content-on:
+	$(AIGATEWAY_COMPOSE) down -v --remove-orphans
+	$(AIGATEWAY_COMPOSE) up -d --build --wait clickhouse hub
+	$(AIGATEWAY_COMPOSE) up -d --build gateway mockllm ai-gateway
+	cd e2e && AVURUOBS_E2E_AIGATEWAY=1 AVURUOBS_E2E_AIGATEWAY_CONTENT_ON=1 \
+		AVURUOBS_E2E_HUB_URL=http://localhost:18086 \
+		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
+		go test -tags=e2e -count=1 -v -run 'AIGatewayQual_ContentOnIsDetectable' ./... ; rc=$$? ; \
+	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
+
+# The shipped collection path (design/2026-09-22-ai-gateway.md, plan 2):
+# Bifrost exports to the bearer-authenticated receiver, and aiattribution
+# lands each span under the project its key belongs to — or drops it.
+e2e-aigateway-attribution: export AVURUOBS_AUTH_ADMIN_PASSWORD := e2e-admin-pw
+e2e-aigateway-attribution: export AVURUOBS_AIGATEWAY_CONFIG := bifrost.config.attributed.json
+e2e-aigateway-attribution:
+	$(AIGATEWAY_COMPOSE) down -v --remove-orphans
+	$(AIGATEWAY_COMPOSE) up -d --build --wait clickhouse hub
+	$(AIGATEWAY_COMPOSE) up -d --build gateway mockllm ai-gateway
+	cd e2e && AVURUOBS_E2E_AIGATEWAY=1 AVURUOBS_E2E_AIGATEWAY_ATTRIBUTION=1 \
+		AVURUOBS_E2E_HUB_URL=http://localhost:18086 \
+		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
+		AVURUOBS_E2E_COMPOSE_ARGS="$(AIGATEWAY_COMPOSE_ARGS)" \
+		go test -tags=e2e -count=1 -v -run 'AIGatewayAttribution|AIGatewayGovernance' ./... ; rc=$$? ; \
+	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
+
+# The chart's management mode: Bifrost governance auth ON (HTTP Basic), the
+# hub holding the admin credentials. Runs the attribution and governance
+# suites through it, plus the probe that every management route sharing the
+# inference port refuses a caller without those credentials.
+e2e-aigateway-auth: export AVURUOBS_AUTH_ADMIN_PASSWORD := e2e-admin-pw
+e2e-aigateway-auth: export AVURUOBS_AIGATEWAY_CONFIG := bifrost.config.auth.json
+e2e-aigateway-auth: export AVURUOBS_AIGATEWAY_ADMIN_USERNAME := avuru-hub
+e2e-aigateway-auth: export AVURUOBS_AIGATEWAY_ADMIN_PASSWORD := e2e-gateway-admin-pw
+e2e-aigateway-auth:
+	$(AIGATEWAY_COMPOSE) down -v --remove-orphans
+	$(AIGATEWAY_COMPOSE) up -d --build --wait clickhouse hub
+	$(AIGATEWAY_COMPOSE) up -d --build gateway mockllm ai-gateway
+	cd e2e && AVURUOBS_E2E_AIGATEWAY=1 AVURUOBS_E2E_AIGATEWAY_ATTRIBUTION=1 \
+		AVURUOBS_E2E_AIGATEWAY_ADMIN=avuru-hub:e2e-gateway-admin-pw \
+		AVURUOBS_E2E_HUB_URL=http://localhost:18086 \
+		AVURUOBS_E2E_CH_URL=http://localhost:18125 \
+		AVURUOBS_E2E_COMPOSE_ARGS="$(AIGATEWAY_COMPOSE_ARGS)" \
+		go test -tags=e2e -count=1 -v -run 'AIGatewayAttribution|AIGatewayGovernance|AIGatewayAuth' ./... ; rc=$$? ; \
+	cd .. && $(AIGATEWAY_COMPOSE) down -v && exit $$rc
 
 # Chart render assertions (lint + template matrix) — fast, no cluster.
 helm-check:

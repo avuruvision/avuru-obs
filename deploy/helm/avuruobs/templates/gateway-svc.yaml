@@ -20,6 +20,15 @@ spec:
     - name: otlp-http
       port: 4318
       targetPort: otlp-http
+    {{- if include "avuruobs.aiGatewayEnabled" . }}
+    # AI gateway export — in-cluster only, bearer-authenticated.
+    - name: otlp-ai-grpc
+      port: 4337
+      targetPort: otlp-ai-grpc
+    - name: otlp-ai-http
+      port: 4338
+      targetPort: otlp-ai-http
+    {{- end }}
     {{- if include "avuruobs.sentryEnabled" . }}
     # Sentry SDK ingest. Reachable in-cluster on 4319; expose it from outside
     # via ingress.sentryHost (browser SDKs are cross-origin).

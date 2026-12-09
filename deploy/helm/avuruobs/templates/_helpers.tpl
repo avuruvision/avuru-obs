@@ -631,3 +631,58 @@ true
   value: {{ .Values.modules.mcp.oauth.dynamicRegistration | quote }}
 {{- end }}
 {{- end -}}
+
+{{/* AI gateway (design/2026-09-22-ai-gateway.md). Same true/"" contract as the
+     collect* helpers — consume via `if include`, never compare to "false". The
+     guards in component-toggles.yaml refuse the combinations this cannot
+     render sensibly, so this helper is the flag and nothing else. */}}
+{{- define "avuruobs.aiGatewayEnabled" -}}
+{{- if .Values.aiGateway.enabled -}}true{{- end -}}
+{{- end -}}
+
+{{- define "avuruobs.aiGatewaySecretName" -}}
+{{- printf "%s-ai-gateway" (include "avuruobs.fullname" .) -}}
+{{- end -}}
+
+{{/* Bifrost image reference: by digest when pinned (the tag is then
+     documentation), by tag otherwise. Digests never pass through the
+     registry-prefix helper — a digest names an exact blob, not a tag to
+     re-home. */}}
+{{- define "avuruobs.aiGatewayImage" -}}
+{{- $i := .Values.aiGateway.image -}}
+{{- if $i.digest -}}{{ $i.repository }}@{{ $i.digest }}{{- else -}}{{ $i.repository }}:{{ $i.tag }}{{- end -}}
+{{- end -}}
+
+{{/* Where the attribution processor resolves key ids. Follows hubValidateUrl:
+     this namespace's hub, or the central one for a gateway-only cluster. */}}
+{{- define "avuruobs.hubAIResolveUrl" -}}
+{{- if .Values.hub.enabled -}}
+http://{{ include "avuruobs.fullname" . }}-hub:80/internal/v1/ai/gateway-keys/resolve
+{{- else -}}
+{{ trimSuffix "/" .Values.hub.external.url }}/internal/v1/ai/gateway-keys/resolve
+{{- end -}}
+{{- end -}}
+
+{{/* Hub side of the AI gateway: where to manage it, how to authenticate, what
+     address to show applications, and which providers the chart configured
+     (a model allowlist fans out over them). Only with aiGateway.enabled. */}}
+{{- define "avuruobs.aiGatewayHubEnv" -}}
+{{- if include "avuruobs.aiGatewayEnabled" . }}
+- name: AVURUOBS_AI_GATEWAY_URL
+  value: http://{{ include "avuruobs.fullname" . }}-ai-gateway:8080
+- name: AVURUOBS_AI_GATEWAY_INFERENCE_URL
+  value: http://{{ include "avuruobs.fullname" . }}-ai-gateway.{{ .Release.Namespace }}.svc:8080
+- name: AVURUOBS_AI_GATEWAY_PROVIDERS
+  value: {{ keys .Values.aiGateway.providers | sortAlpha | join "," | quote }}
+- name: AVURUOBS_AI_GATEWAY_ADMIN_USERNAME
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "avuruobs.aiGatewaySecretName" . }}
+      key: admin-username
+- name: AVURUOBS_AI_GATEWAY_ADMIN_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "avuruobs.aiGatewaySecretName" . }}
+      key: admin-password
+{{- end }}
+{{- end -}}

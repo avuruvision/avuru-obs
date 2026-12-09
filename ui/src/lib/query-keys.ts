@@ -40,6 +40,14 @@ export const queryKeys = {
     [p, "ai", "callers", { ...t, service }] as const,
   aiTools: (p: string, t: TimeParams, service?: string) =>
     [p, "ai", "tools", { ...t, service }] as const,
+  aiGateway: (p: string) => [p, "ai", "gateway"] as const,
+  aiWorkloads: (p: string) => [p, "ai", "workloads"] as const,
+  aiGatewayKeys: (p: string, workloadId: string) =>
+    [p, "ai", "workloads", workloadId, "keys"] as const,
+  aiGatewayPolicy: (p: string, workloadId: string, keyId: string) =>
+    [p, "ai", "workloads", workloadId, "keys", keyId, "policy"] as const,
+  aiWorkloadUsage: (p: string, workloadId: string) =>
+    [p, "ai", "workloads", workloadId, "usage"] as const,
   meshControlPlane: (p: string, t: TimeParams) =>
     [p, "mesh", "control-plane", { ...t }] as const,
   meshNamespaces: (p: string, t: TimeParams) =>

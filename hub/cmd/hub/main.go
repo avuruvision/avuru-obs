@@ -375,6 +375,8 @@ func run() error {
 		DemoPassword:                    demoPassword,
 		GreenConfig:                     greenConfig,
 		AIConfig:                        aiConfig,
+		AIGateway:                       aiGatewayAdapter(),
+		AIGatewayInferenceURL:           envOr("AVURUOBS_AI_GATEWAY_INFERENCE_URL", envOr("AVURUOBS_AI_GATEWAY_URL", "")),
 		Rates:                           ratesResolver,
 		MeshScrapeJob:                   envOr("AVURUOBS_MESH_SCRAPE_JOB", ""),
 		MeshDataplaneJob:                envOr("AVURUOBS_MESH_DATAPLANE_JOB", ""),

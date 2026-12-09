@@ -1566,4 +1566,87 @@ got_caps="$(awk '/capabilities:/{f=1} f&&/add:/{a=1;next} a&&/drop:/{exit} a&&/-
 if grep -q 'privileged: true' <<<"$ds"; then fail "sensor (unprivileged): a container is still privileged"; fi
 ok "node agent capability set without privileged mode"
 
+echo "== AI gateway: off by default renders nothing new"
+out="$(render)"
+grep -q 'ai-gateway' <<<"$out" && fail "ai-gateway objects rendered without aiGateway.enabled"
+grep -q 'otlp/aigateway' <<<"$out" && fail "aigateway receiver rendered without opt-in"
+grep -q 'aiattribution' <<<"$out" && fail "aiattribution processor rendered without opt-in"
+grep -q 'bearertokenauth' <<<"$out" && fail "bearertokenauth rendered without opt-in"
+ok "aiGateway off: no objects, collector config unchanged"
+
+echo "== AI gateway: on renders the component and the collector wiring"
+out="$(render --set aiGateway.enabled=true --set modules.ai.enabled=true)"
+for want in 'name: test-avuruobs-ai-gateway' 'kind: PersistentVolumeClaim' 'type: Recreate' \
+            'maximhq/bifrost@sha256:' 'otlp/aigateway:' 'bearertokenauth/aigateway:' 'aiattribution:' \
+            'traces/aigateway:' 'AVURUOBS_AI_GATEWAY_INGEST_TOKEN' 'containerPort: 4338' \
+            'hub_resolve_url: http://test-avuruobs-hub:80/internal/v1/ai/gateway-keys/resolve'; do
+  grep -q -- "$want" <<<"$out" || fail "aiGateway on: missing '$want'"
+done
+grep -q 'replicas: 1' <<<"$(render --set aiGateway.enabled=true --set modules.ai.enabled=true -s templates/ai-gateway-deploy.yaml)" || fail "ai-gateway replicas != 1"
+ok "Deployment/PVC/Secret/Service + receiver/extension/processor/pipeline"
+
+echo "== AI gateway: processor order — genai redaction, attribution, then batch"
+grep -q 'processors: \[transform/genai, aiattribution, batch\]' <<<"$out" || fail "traces/aigateway processor order"
+ok "transform/genai, aiattribution, batch"
+
+echo "== AI gateway: refused without ai module / collector / ingest keys"
+render --set aiGateway.enabled=true >/dev/null 2>&1 && fail "aiGateway rendered without modules.ai.enabled"
+render --set aiGateway.enabled=true --set modules.ai.enabled=true --set gateway.enabled=false >/dev/null 2>&1 && fail "aiGateway rendered without gateway.enabled"
+render --set aiGateway.enabled=true --set modules.ai.enabled=true --set auth.ingest.mode=off >/dev/null 2>&1 && fail "aiGateway rendered with auth.ingest.mode=off"
+render --set aiGateway.enabled=true --set modules.ai.enabled=true --set aiGateway.replicas=2 >/dev/null 2>&1 && fail "aiGateway.replicas=2 accepted"
+ok "three guards + schema ceiling on replicas"
+
+echo "== AI gateway: the Ingress never routes to it"
+out="$(render --set aiGateway.enabled=true --set modules.ai.enabled=true --set ingress.enabled=true -s templates/ingress.yaml)"
+grep -q 'ai-gateway' <<<"$out" && fail "ingress routes to the AI gateway"
+ok "ingress unchanged"
+
+echo "== AI gateway: config.json in the Secret carries both content controls off and the export header"
+cfg="$(render --set aiGateway.enabled=true --set modules.ai.enabled=true -s templates/ai-gateway-secret.yaml | grep 'config.json:' | awk '{print $2}' | tr -d '"' | base64 -d)"
+grep -q '"enforce_auth_on_inference":true' <<<"$cfg" || fail "enforce_auth_on_inference not true"
+[ "$(grep -o '"disable_content_logging":true' <<<"$cfg" | wc -l | tr -d ' ')" = "2" ] || fail "content logging must be off at BOTH controls"
+grep -q '"disable_root_span_content":true' <<<"$cfg" || fail "root span content not disabled"
+grep -q '"collector_url":"http://test-avuruobs-gateway:4338/v1/traces"' <<<"$cfg" || fail "collector_url"
+grep -q '"Authorization":"Bearer ' <<<"$cfg" || fail "export bearer header"
+grep -q '"is_enabled":true' <<<"$cfg" || fail "admin auth not enabled"
+ok "config.json"
+
+echo "== AI gateway: a provider becomes an env-backed key, never a literal"
+out="$(render --set aiGateway.enabled=true --set modules.ai.enabled=true --set aiGateway.providers.openai.existingSecret=my-openai)"
+grep -q 'AVURUOBS_AI_PROVIDER_OPENAI_KEY' <<<"$out" || fail "provider env missing"
+grep -q 'name: my-openai' <<<"$out" || fail "provider secret ref missing"
+cfg="$(render --set aiGateway.enabled=true --set modules.ai.enabled=true --set aiGateway.providers.openai.existingSecret=my-openai -s templates/ai-gateway-secret.yaml | grep 'config.json:' | awk '{print $2}' | tr -d '"' | base64 -d)"
+grep -q '"value":"env.AVURUOBS_AI_PROVIDER_OPENAI_KEY"' <<<"$cfg" || fail "provider key must be an env. reference"
+ok "providers via Secret + env"
+
+echo "== AI gateway: hub receives management env only when on"
+out="$(render -s templates/hub-deploy.yaml)"
+grep -q 'AVURUOBS_AI_GATEWAY_URL' <<<"$out" && fail "hub AI-gateway env rendered without opt-in"
+out="$(render --set aiGateway.enabled=true --set modules.ai.enabled=true --set aiGateway.providers.openai.existingSecret=s -s templates/hub-deploy.yaml)"
+grep -q 'value: http://test-avuruobs-ai-gateway:8080' <<<"$out" || fail "hub AVURUOBS_AI_GATEWAY_URL"
+grep -q 'AVURUOBS_AI_GATEWAY_PROVIDERS' <<<"$out" || fail "hub providers env"
+grep -q 'key: admin-password' <<<"$out" || fail "hub admin password ref"
+ok "hub env"
+
+echo "== AI gateway: NetworkPolicy limits who reaches the gateway"
+np_on=(--set aiGateway.enabled=true --set modules.ai.enabled=true)
+render "${np_on[@]}" -s templates/ai-gateway-networkpolicy.yaml >/dev/null 2>&1 || fail "networkpolicy not rendered by default with aiGateway on"
+out="$(render "${np_on[@]}" --set 'aiGateway.networkPolicy.allowedNamespaces={payments,checkout}' -s templates/ai-gateway-networkpolicy.yaml)"
+grep -q 'kind: NetworkPolicy' <<<"$out" || fail "networkpolicy kind"
+grep -q 'name: test-avuruobs-ai-gateway' <<<"$out" || fail "networkpolicy name"
+[ "$(grep -c -- '- Ingress' <<<"$out")" = 1 ] || fail "networkpolicy policyTypes must be Ingress"
+grep -q -- '- Egress' <<<"$out" && fail "networkpolicy must not select Egress"
+grep -q 'app.kubernetes.io/component: hub' <<<"$out" || fail "networkpolicy hub selector"
+grep -q 'kubernetes.io/metadata.name: "payments"' <<<"$out" || fail "networkpolicy listed namespace payments"
+grep -q 'kubernetes.io/metadata.name: "checkout"' <<<"$out" || fail "networkpolicy listed namespace checkout"
+grep -q '"avuru.obs/ai-gateway-client": "true"' <<<"$out" || fail "networkpolicy client pod label"
+grep -q 'port: 8080' <<<"$out" || fail "networkpolicy gateway port"
+out="$(render "${np_on[@]}" -s templates/ai-gateway-networkpolicy.yaml)"
+grep -q 'namespaceSelector' <<<"$out" && fail "empty allowedNamespaces rendered a namespaceSelector"
+out="$(render "${np_on[@]}" --set 'aiGateway.networkPolicy.extraIngress[0].from[0].ipBlock.cidr=10.9.0.0/24' -s templates/ai-gateway-networkpolicy.yaml)"
+grep -q 'cidr: 10.9.0.0/24' <<<"$out" || fail "networkpolicy extraIngress not appended"
+render "${np_on[@]}" --set aiGateway.networkPolicy.enabled=false | grep -q 'kind: NetworkPolicy' && fail "networkpolicy rendered with networkPolicy.enabled=false"
+render | grep -q 'kind: NetworkPolicy' && fail "networkpolicy rendered with aiGateway off"
+ok "networkpolicy: Ingress only, hub + namespaces + client label, off with the toggle or the gateway"
+
 echo "ALL TEMPLATE ASSERTIONS PASSED"

@@ -1,0 +1,78 @@
+# Gateway collector config for the AI-gateway overlay.
+#
+# Two pipelines. `traces` (4317/4318) is the QUALIFICATION path: no redaction
+# and no attribution, so Bifrost's own content controls are what plan 1
+# measures. `traces/aigateway` (4337/4338) is the SHIPPED path plan 2 built:
+# bearer-authenticated, redacted, attributed by the hub-resolved key id. Which
+# one Bifrost exports to is decided by the Bifrost config file the overlay
+# mounts (AVURUOBS_AIGATEWAY_CONFIG).
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+  otlp/aigateway:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4337
+        auth:
+          authenticator: bearertokenauth/aigateway
+      http:
+        endpoint: 0.0.0.0:4338
+        auth:
+          authenticator: bearertokenauth/aigateway
+
+processors:
+  transform/genai:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - 'delete_matching_keys(span.attributes, "^gen_ai\\.(prompt|completion|input\\.messages|output\\.messages|system_instructions|content)")'
+      - context: spanevent
+        statements:
+          - 'delete_matching_keys(spanevent.attributes, "^gen_ai\\.(prompt|completion|input|output|system_instructions|content)")'
+  aiattribution:
+    hub_resolve_url: http://hub:8080/internal/v1/ai/gateway-keys/resolve
+    internal_token: ${env:AVURUOBS_INGEST_INTERNAL_TOKEN}
+    # Short TTL so a test does not wait out a verdict; grace long enough for the
+    # hub-outage check.
+    cache_ttl: 2s
+    stale_grace: 2m
+  batch:
+    send_batch_size: 4096
+    timeout: 1s
+
+exporters:
+  clickhouse:
+    endpoint: tcp://clickhouse:9000
+    username: avuru
+    password: avuru
+    database: otel
+    create_schema: false
+    timeout: 10s
+    retry_on_failure:
+      enabled: true
+      initial_interval: 2s
+      max_elapsed_time: 60s
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  bearertokenauth/aigateway:
+    scheme: Bearer
+    token: ${env:AVURUOBS_AI_GATEWAY_INGEST_TOKEN}
+
+service:
+  extensions: [health_check, bearertokenauth/aigateway]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [clickhouse]
+    traces/aigateway:
+      receivers: [otlp/aigateway]
+      processors: [transform/genai, aiattribution, batch]
+      exporters: [clickhouse]

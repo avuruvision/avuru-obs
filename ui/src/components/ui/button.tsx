@@ -14,6 +14,9 @@ export const buttonVariants = cva(
       },
       size: {
         sm: "h-7 px-2.5 text-xs",
+        // Same as sm on a desktop pointer; 44 px high below lg, where a finger
+        // is the pointer (WCAG 2.2 target size). Use for row actions.
+        touch: "h-7 px-2.5 text-xs max-lg:h-11 max-lg:px-3",
         md: "h-9 px-4 text-sm",
         icon: "h-8 w-8",
       },

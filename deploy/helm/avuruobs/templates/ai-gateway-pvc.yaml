@@ -1,0 +1,20 @@
+{{- if include "avuruobs.aiGatewayEnabled" . }}
+{{- /* Bifrost's embedded store: virtual keys, budgets and spend counters. This
+       is what makes "no additional database service" true, and what makes
+       one replica the ceiling. */}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "avuruobs.fullname" . }}-ai-gateway
+  labels:
+    {{- include "avuruobs.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ai-gateway
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with .Values.aiGateway.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.aiGateway.persistence.size | quote }}
+{{- end }}

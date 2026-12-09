@@ -25,6 +25,58 @@ When a release is cut, that block is renamed to the version with its date.
   Following is per panel, so one service can be live while the others hold
   still; it is not offered over an absolute window, which has nothing to tail.
 
+- **AI gateway — deployment and collection (part 1 of 3).** An optional
+  Bifrost instance (`aiGateway.enabled`, off by default, pinned by digest) now
+  ships with the chart as one replica with its own persistent embedded store —
+  no additional database. Its spans reach the collector on a dedicated,
+  bearer-authenticated receiver and are attributed by a new processor to the
+  project and workload the **gateway-validated key** belongs to, resolved
+  through the hub: mixed batches are split per project, the caller's own
+  tenant label is overwritten, and a span no project can own is dropped and
+  counted (`avuru_ai_attribution_dropped_total`) rather than stored under a
+  guess. The `ai` module gains its first tables (`ai_workload`,
+  `ai_gateway_key`, migration 0025). Content persistence is off at both of
+  the gateway's controls and the collector's redaction runs on top; the
+  chart's Ingress never routes to the gateway. An install that leaves the flag
+  off renders byte-identically. Registration, keys and policies follow in the
+  next part. The chart limits who can reach the gateway with a NetworkPolicy,
+  on by default: only the hub, pods labelled `avuru.obs/ai-gateway-client:
+  "true"` and the namespaces in `aiGateway.networkPolicy.allowedNamespaces`
+  can connect, so list your client namespaces. It needs a CNI that enforces
+  NetworkPolicy. Known limitation: Bifrost v2.2.1 answers `POST
+  /oauth2/register` without credentials even with governance auth on, so a
+  client that can reach the gateway can add client records to its store. A
+  NetworkPolicy narrows who can reach it but cannot block that path for an
+  allowed client. See `design/2026-09-22-ai-gateway.md`.
+
+- **AI gateway — registration and governance (part 2 of 3).** A project
+  administrator can register applications, agents and runners, give each one
+  its own gateway key, and set the model allowlist, monthly budget and
+  per-minute limits the gateway enforces before a request reaches a provider.
+  It is done from `/api/v1/ai/workloads` or from the Workloads and Access &
+  budgets tabs, which appear on the AI screen only when the gateway is
+  configured. A key is shown once and can carry an expiry. You can revoke or
+  rotate it. A rotated key gets the old key's full lifetime again, counted
+  from the rotation, so expired keys can be rotated too. A key past its expiry
+  shows as expired, not active. If revoking the old key fails, rotation still
+  delivers the new key and says the old one is still active. Revoking a key
+  the gateway no longer knows marks it revoked. Saving a policy returns what
+  the gateway holds afterwards, and lifting an allowlist or clearing a budget
+  or a limit takes effect at the gateway. A project can hold 500 workloads and
+  a workload 20 live keys; one more is refused with a 409. Every route needs a
+  grant on that project, so
+  two projects cannot read, charge or manage each other's workloads, and a
+  forged tenant header is refused as everywhere else. Creating a key is a
+  two-step operation: a pending key left by an interrupted create is revoked
+  upstream on the next create, never adopted. A gateway failure comes back as
+  a 502 carrying the gateway's own message. Spend on the Access tab is read
+  from the gateway's accounting and can trail its enforcement by a few
+  seconds; it is labelled apart from the estimate the Usage tab derives from
+  declared rates. Usage correlation, the RTK exporter and the Efficiency view
+  follow in the last part. Saving a policy now needs `allowedModels` in the
+  body (`[]` means any model), so a partial body can no longer lift a key's
+  allowlist, and `"*"` is refused as a model name.
+
 ### Changed
 
 - **Log panels scroll inside their own box.** A panel no longer grows the page
