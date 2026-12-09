@@ -253,9 +253,20 @@ one client of it. [`avuruobs`](clients/cli/README.md) is another, and it can
 fail a deploy on a predicate:
 
 ```bash
-go install github.com/avuru/avuru-obs/clients/cli/cmd/avuruobs@latest
-avuruobs login --url https://obs.example.com --token avurut_…
-avuruobs health --fail-on 'status!=healthy'   # exit 2 when a group is not healthy
+# pick your platform from the release page; RELEASING.md shows how to verify it
+curl -fsSL -o avuruobs https://github.com/avuruvision/avuru-obs/releases/latest/download/avuruobs_linux_amd64
+chmod +x avuruobs
+./avuruobs login --url https://obs.example.com --token avurut_…
+./avuruobs health --fail-on 'status!=healthy'   # exit 2 when a group is not healthy
+```
+
+One command needs no hub and no install in the cluster. It lists the
+certificates, key algorithms and TLS settings your cluster declares, through
+your own `kubectl`, and never reads a Secret (from v0.21.0):
+
+```bash
+./avuruobs crypto inventory                 # a table, and what it did not inspect
+./avuruobs crypto inventory -o cyclonedx    # a CycloneDX 1.6 CBOM; also csv, json
 ```
 
 ## Repository layout

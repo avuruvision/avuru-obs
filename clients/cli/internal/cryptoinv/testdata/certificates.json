@@ -1,0 +1,10 @@
+{"apiVersion":"v1","kind":"List","items":[
+ {"apiVersion":"cert-manager.io/v1","kind":"Certificate","metadata":{"namespace":"shop","name":"shop-tls"},
+  "spec":{"secretName":"shop-tls","dnsNames":["shop.example.com"],"issuerRef":{"name":"letsencrypt-prod","kind":"ClusterIssuer"},"privateKey":{"algorithm":"RSA","size":2048}},
+  "status":{"notAfter":"2027-02-11T09:00:00Z"}},
+ {"apiVersion":"cert-manager.io/v1","kind":"Certificate","metadata":{"namespace":"payments","name":"api-cert"},
+  "spec":{"secretName":"api-cert","commonName":"api.payments.svc","dnsNames":["api.payments.svc"],"issuerRef":{"name":"internal-ca"}}},
+ {"apiVersion":"cert-manager.io/v1","kind":"Certificate","metadata":{"namespace":"istio-system","name":"edge-cert"},
+  "spec":{"secretName":"edge-credential","dnsNames":["*.example.com"],"issuerRef":{"name":"letsencrypt-prod","kind":"ClusterIssuer"},"privateKey":{"algorithm":"ECDSA","size":384}},
+  "status":{"notAfter":"2027-01-20T00:00:00Z"}}
+]}

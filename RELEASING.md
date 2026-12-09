@@ -14,7 +14,10 @@ the post-release verification steps, see
 | `ui` container image | `ghcr.io/<org>/avuru-obs-ui` — same |
 | `gateway` container image | `ghcr.io/<org>/avuru-obs-gateway` — same |
 | `tdp-estimator` container image | `ghcr.io/<org>/avuru-obs-tdp-estimator` — same |
+| `agent` container image | `ghcr.io/<org>/avuru-obs-agent` — same |
 | Helm chart (`deploy/helm/avuruobs`) | `oci://ghcr.io/<org>/charts/avuruobs` (cosign-signed), **and** the `.tgz` attached to the GitHub Release |
+| `avuruobs` command-line client | binaries for linux, macOS and Windows attached to the GitHub Release, with `checksums.txt` and its cosign signature (`checksums.txt.sigstore.json`) |
+| Grafana data source plugin | `.zip` attached to the GitHub Release (unsigned) |
 | GitHub Release | tag `vX.Y.Z` + notes from [CHANGELOG.md](CHANGELOG.md) |
 
 > The registry is parameterized in [`release.yml`](.github/workflows/release.yml)
@@ -55,7 +58,22 @@ cosign verify ghcr.io/<org>/charts/avuruobs:X.Y.Z \
 docker buildx imagetools inspect ghcr.io/<org>/avuru-obs-hub:vX.Y.Z
 ```
 
-We sign the three images we build plus the chart. The runtime images the chart
+The command-line client is verified through its checksum file: the signature
+covers `checksums.txt`, and the checksum covers the binary you downloaded.
+`checksums.txt.sigstore.json` is a standard Sigstore bundle (signature,
+certificate and transparency-log entry in one file), so any Sigstore verifier
+reads it; with cosign:
+
+```bash
+base=https://github.com/<org>/avuru-obs/releases/download/vX.Y.Z
+curl -fsSLO $base/avuruobs_linux_amd64 -O $base/checksums.txt -O $base/checksums.txt.sigstore.json
+cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github\.com/<org>/avuru-obs/\.github/workflows/release\.yml@refs/tags/v'
+sha256sum --ignore-missing -c checksums.txt
+```
+
+We sign the images we build, the chart, and the client's checksum file. The runtime images the chart
 pulls (collector, ClickHouse, OBI, profiler) are upstream and pinned in
 `values.yaml` — their provenance is theirs, not ours.
 

@@ -1,9 +1,12 @@
 // Command avuruobs is the Avuru Obs command-line client.
 //
 // It exists to keep one claim true: the Hub API is the client-agnostic
-// contract, and the web app is one client of it. Everything here goes through
+// contract, and the web app is one client of it. Every hub command goes through
 // the public, versioned API with a personal API token — no private endpoints,
 // no direct database access.
+//
+// One command needs no hub at all: `crypto inventory` reads what a cluster
+// declares about its cryptography through the user's own kubectl (crypto.go).
 //
 // Deliberately dependency-free. A binary people `go install` and hand an API
 // token deserves a supply chain they can read in an afternoon, and the standard
@@ -58,6 +61,8 @@ func run(args []string) int {
 		err = cmdLogs(rest)
 	case "status":
 		err = cmdStatus(rest)
+	case "crypto":
+		err = cmdCrypto(rest)
 	case "version":
 		fmt.Println(Version)
 		return exitOK
@@ -93,6 +98,10 @@ func usage() {
   avuruobs logs     [--service NAME] [--severity ERROR] [--query TEXT]
   avuruobs status
   avuruobs version
+
+  avuruobs crypto inventory [-n NAMESPACE] [-o table|csv|json|cyclonedx] [--dry-run]
+      Lists the certificates, key algorithms and TLS settings a cluster
+      declares, through your own kubectl. Needs no hub, reads no Secret.
 
 Common flags: -o table|json, --project NAME, --timeout 30s
 

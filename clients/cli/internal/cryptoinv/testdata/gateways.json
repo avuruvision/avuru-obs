@@ -1,0 +1,7 @@
+{"apiVersion":"v1","kind":"List","items":[
+ {"metadata":{"namespace":"edge","name":"public-gw"},
+  "spec":{"listeners":[
+    {"name":"https","hostname":"*.example.com","protocol":"HTTPS","tls":{"mode":"Terminate","certificateRefs":[{"name":"wildcard-tls"}]}},
+    {"name":"http","protocol":"HTTP"},
+    {"name":"raw","protocol":"TCP"}]}}
+]}

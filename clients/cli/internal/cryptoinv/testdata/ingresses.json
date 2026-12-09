@@ -1,0 +1,8 @@
+{"apiVersion":"v1","kind":"List","items":[
+ {"metadata":{"namespace":"shop","name":"shop"},
+  "spec":{"tls":[{"hosts":["shop.example.com"],"secretName":"shop-tls"}],
+          "rules":[{"host":"shop.example.com"},{"host":"legacy.example.com"}]}},
+ {"metadata":{"namespace":"tools","name":"wiki"},"spec":{"rules":[{"host":"wiki.internal"}]}},
+ {"metadata":{"namespace":"edge","name":"manual"},
+  "spec":{"tls":[{"hosts":["manual.example.com"],"secretName":"manual-tls"}],"rules":[{"host":"manual.example.com"}]}}
+]}

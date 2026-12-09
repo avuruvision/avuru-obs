@@ -1,0 +1,287 @@
+{
+  "items": [
+    {
+      "role": "certificate",
+      "kind": "Certificate",
+      "namespace": "istio-system",
+      "name": "edge-cert",
+      "hosts": [
+        "*.example.com"
+      ],
+      "key_algorithm": "ECDSA",
+      "key_size": 384,
+      "issuer": "ClusterIssuer/letsencrypt-prod",
+      "not_after": "2027-01-20T00:00:00Z",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "",
+      "declared_by": "Certificate istio-system/edge-cert",
+      "note": ""
+    },
+    {
+      "role": "certificate",
+      "kind": "Certificate",
+      "namespace": "payments",
+      "name": "api-cert",
+      "hosts": [
+        "api.payments.svc"
+      ],
+      "key_algorithm": "RSA",
+      "key_size": 2048,
+      "issuer": "Issuer/internal-ca",
+      "not_after": "",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "",
+      "declared_by": "Certificate payments/api-cert",
+      "note": "key algorithm or size not set on the Certificate: cert-manager's default"
+    },
+    {
+      "role": "certificate",
+      "kind": "Certificate",
+      "namespace": "shop",
+      "name": "shop-tls",
+      "hosts": [
+        "shop.example.com"
+      ],
+      "key_algorithm": "RSA",
+      "key_size": 2048,
+      "issuer": "ClusterIssuer/letsencrypt-prod",
+      "not_after": "2027-02-11T09:00:00Z",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "",
+      "declared_by": "Certificate shop/shop-tls",
+      "note": ""
+    },
+    {
+      "role": "tls-endpoint",
+      "kind": "Gateway.networking.istio.io",
+      "namespace": "edge",
+      "name": "istio-ingress:443",
+      "hosts": [
+        "*.example.com"
+      ],
+      "key_algorithm": "ECDSA",
+      "key_size": 384,
+      "issuer": "ClusterIssuer/letsencrypt-prod",
+      "not_after": "2027-01-20T00:00:00Z",
+      "min_tls_version": "TLS 1.2",
+      "cipher_suites": [
+        "ECDHE-ECDSA-AES256-GCM-SHA384",
+        "ECDHE-RSA-AES256-GCM-SHA384"
+      ],
+      "tls_mode": "SIMPLE",
+      "declared_by": "Gateway.networking.istio.io edge/istio-ingress",
+      "note": ""
+    },
+    {
+      "role": "tls-endpoint",
+      "kind": "Ingress",
+      "namespace": "edge",
+      "name": "manual",
+      "hosts": [
+        "manual.example.com"
+      ],
+      "key_algorithm": "not declared (Secret not read)",
+      "key_size": 0,
+      "issuer": "",
+      "not_after": "",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "",
+      "declared_by": "Ingress edge/manual",
+      "note": ""
+    },
+    {
+      "role": "tls-endpoint",
+      "kind": "Ingress",
+      "namespace": "shop",
+      "name": "shop",
+      "hosts": [
+        "shop.example.com"
+      ],
+      "key_algorithm": "RSA",
+      "key_size": 2048,
+      "issuer": "ClusterIssuer/letsencrypt-prod",
+      "not_after": "2027-02-11T09:00:00Z",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "",
+      "declared_by": "Ingress shop/shop",
+      "note": ""
+    },
+    {
+      "role": "plaintext-endpoint",
+      "kind": "Gateway.networking.istio.io",
+      "namespace": "edge",
+      "name": "istio-ingress:80",
+      "hosts": [
+        "*.example.com"
+      ],
+      "key_algorithm": "",
+      "key_size": 0,
+      "issuer": "",
+      "not_after": "",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "",
+      "declared_by": "Gateway.networking.istio.io edge/istio-ingress",
+      "note": "plaintext listener that redirects to HTTPS"
+    },
+    {
+      "role": "plaintext-endpoint",
+      "kind": "Ingress",
+      "namespace": "shop",
+      "name": "shop",
+      "hosts": [
+        "legacy.example.com"
+      ],
+      "key_algorithm": "",
+      "key_size": 0,
+      "issuer": "",
+      "not_after": "",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "",
+      "declared_by": "Ingress shop/shop",
+      "note": "no TLS declared here; the controller may still serve its own default certificate"
+    },
+    {
+      "role": "plaintext-endpoint",
+      "kind": "Ingress",
+      "namespace": "tools",
+      "name": "wiki",
+      "hosts": [
+        "wiki.internal"
+      ],
+      "key_algorithm": "",
+      "key_size": 0,
+      "issuer": "",
+      "not_after": "",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "",
+      "declared_by": "Ingress tools/wiki",
+      "note": "no TLS declared here; the controller may still serve its own default certificate"
+    },
+    {
+      "role": "mtls-policy",
+      "kind": "PeerAuthentication",
+      "namespace": "istio-system",
+      "name": "default",
+      "hosts": [],
+      "key_algorithm": "",
+      "key_size": 0,
+      "issuer": "",
+      "not_after": "",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "STRICT",
+      "declared_by": "PeerAuthentication istio-system/default",
+      "note": "scope: mesh-wide"
+    },
+    {
+      "role": "mtls-policy",
+      "kind": "PeerAuthentication",
+      "namespace": "payments",
+      "name": "default",
+      "hosts": [],
+      "key_algorithm": "",
+      "key_size": 0,
+      "issuer": "",
+      "not_after": "",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "PERMISSIVE",
+      "declared_by": "PeerAuthentication payments/default",
+      "note": "scope: namespace"
+    },
+    {
+      "role": "mtls-policy",
+      "kind": "PeerAuthentication",
+      "namespace": "payments",
+      "name": "legacy",
+      "hosts": [],
+      "key_algorithm": "",
+      "key_size": 0,
+      "issuer": "",
+      "not_after": "",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "DISABLE",
+      "declared_by": "PeerAuthentication payments/legacy",
+      "note": "scope: workload"
+    },
+    {
+      "role": "mtls-policy",
+      "kind": "PeerAuthentication",
+      "namespace": "shop",
+      "name": "inherit",
+      "hosts": [],
+      "key_algorithm": "",
+      "key_size": 0,
+      "issuer": "",
+      "not_after": "",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "UNSET",
+      "declared_by": "PeerAuthentication shop/inherit",
+      "note": "scope: namespace"
+    },
+    {
+      "role": "client-tls-policy",
+      "kind": "DestinationRule",
+      "namespace": "payments",
+      "name": "ledger",
+      "hosts": [
+        "ledger.payments.svc.cluster.local"
+      ],
+      "key_algorithm": "",
+      "key_size": 0,
+      "issuer": "",
+      "not_after": "",
+      "min_tls_version": "",
+      "cipher_suites": [],
+      "tls_mode": "ISTIO_MUTUAL",
+      "declared_by": "DestinationRule payments/ledger",
+      "note": ""
+    }
+  ],
+  "inspected": [
+    {
+      "resource": "certificates.cert-manager.io",
+      "objects": 3
+    },
+    {
+      "resource": "ingresses.networking.k8s.io",
+      "objects": 3
+    },
+    {
+      "resource": "gateways.networking.istio.io",
+      "objects": 1
+    },
+    {
+      "resource": "peerauthentications.security.istio.io",
+      "objects": 4
+    },
+    {
+      "resource": "destinationrules.networking.istio.io",
+      "objects": 2
+    }
+  ],
+  "skipped": [
+    {
+      "resource": "gateways.gateway.networking.k8s.io",
+      "reason": "API not installed"
+    }
+  ],
+  "not_inspected": [
+    "Secrets",
+    "the control plane's certificates",
+    "SSH",
+    "IPsec",
+    "traffic outside the objects listed under inspected",
+    "what is negotiated on the wire"
+  ]
+}

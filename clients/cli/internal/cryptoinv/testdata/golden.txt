@@ -1,0 +1,24 @@
+ROLE                NAMESPACE     NAME               HOSTS                              KEY                             ISSUER                          EXPIRES     TLS
+certificate         istio-system  edge-cert          *.example.com                      ECDSA 384                       ClusterIssuer/letsencrypt-prod  2027-01-20  -
+certificate         payments      api-cert           api.payments.svc                   RSA 2048                        Issuer/internal-ca              -           -
+certificate         shop          shop-tls           shop.example.com                   RSA 2048                        ClusterIssuer/letsencrypt-prod  2027-02-11  -
+tls-endpoint        edge          istio-ingress:443  *.example.com                      ECDSA 384                       ClusterIssuer/letsencrypt-prod  2027-01-20  SIMPLE, min TLS 1.2
+tls-endpoint        edge          manual             manual.example.com                 not declared (Secret not read)  -                               -           min not declared
+tls-endpoint        shop          shop               shop.example.com                   RSA 2048                        ClusterIssuer/letsencrypt-prod  2027-02-11  min not declared
+plaintext-endpoint  edge          istio-ingress:80   *.example.com                      -                               -                               -           -
+plaintext-endpoint  shop          shop               legacy.example.com                 -                               -                               -           -
+plaintext-endpoint  tools         wiki               wiki.internal                      -                               -                               -           -
+mtls-policy         istio-system  default            -                                  -                               -                               -           STRICT
+mtls-policy         payments      default            -                                  -                               -                               -           PERMISSIVE
+mtls-policy         payments      legacy             -                                  -                               -                               -           DISABLE
+mtls-policy         shop          inherit            -                                  -                               -                               -           UNSET
+client-tls-policy   payments      ledger             ledger.payments.svc.cluster.local  -                               -                               -           ISTIO_MUTUAL
+
+Inspected: 3 certificates.cert-manager.io, 3 ingresses.networking.k8s.io, 1
+gateways.networking.istio.io, 4 peerauthentications.security.istio.io, 2
+destinationrules.networking.istio.io
+Skipped: gateways.gateway.networking.k8s.io (API not installed)
+Not inspected by this command: Secrets, the control plane's certificates, SSH,
+IPsec, traffic outside the objects listed under inspected, and what is
+negotiated on the wire. This is a list of what the cluster declares. It is not
+an assessment.

@@ -1,0 +1,6 @@
+{"apiVersion":"v1","kind":"List","items":[
+ {"metadata":{"namespace":"istio-system","name":"default"},"spec":{"mtls":{"mode":"STRICT"}}},
+ {"metadata":{"namespace":"payments","name":"default"},"spec":{"mtls":{"mode":"PERMISSIVE"}}},
+ {"metadata":{"namespace":"payments","name":"legacy"},"spec":{"selector":{"matchLabels":{"app":"legacy"}},"mtls":{"mode":"DISABLE"}}},
+ {"metadata":{"namespace":"shop","name":"inherit"},"spec":{}}
+]}
