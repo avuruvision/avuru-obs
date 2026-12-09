@@ -11,6 +11,8 @@ When a release is cut, that block is renamed to the version with its date.
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-09
+
 ### Added
 
 - **An absolute time range, on every screen.** Beside the 15m/1h/6h/24h
@@ -24,7 +26,6 @@ When a release is cut, that block is renamed to the version with its date.
   newest lines every five seconds, pinned to the top, until you stop it.
   Following is per panel, so one service can be live while the others hold
   still; it is not offered over an absolute window, which has nothing to tail.
-
 - **`avuruobs crypto inventory`: what your cluster declares about its
   cryptography, in one command.** The command-line client gains a command that
   needs no hub, no agent and no token. It runs your own `kubectl` and lists the
@@ -37,7 +38,6 @@ When a release is cut, that block is renamed to the version with its date.
   (Secrets, the control plane, SSH, IPsec, what is negotiated on the wire): it
   is a list, not an assessment. An API that is absent or forbidden is skipped
   and named, and a certificate cert-manager has not issued yet is flagged.
-
 - **The command-line client's release binaries can be verified.** The release
   now signs the client's `checksums.txt` the same keyless way it signs the
   images and the chart; `RELEASING.md` has the two commands. The README's
@@ -63,7 +63,6 @@ When a release is cut, that block is renamed to the version with its date.
   is revoked: an administrator can list them with
   `GET /api/v1/tokens?user=demo-viewer` and delete each one. A token created
   anonymously never worked, because it has no owner to resolve.
-
 - **The gateway's OTLP receivers no longer accept a decompression bomb before
   authentication.** GHSA-vf52-ppm4-c35w (HIGH) lets an unauthenticated client
   exhaust the gateway's memory with a small zstd-compressed request to the

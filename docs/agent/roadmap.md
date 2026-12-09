@@ -429,7 +429,7 @@ or already-scrubbed payloads, never the ingest path. `tools/jev-eval` measures
 the first case, log-severity backfill, from a laptop against a copy of the log
 table. The note stays a draft until that measurement runs.
 
-## v0.21 — what you can check before you install — IN PROGRESS
+## v0.21 — what you can check before you install — SHIPPED (v0.21.0)
 
 No new module. This line is about what a stranger can verify in ten minutes:
 what the node agent may touch, which release they are reading about, and what
@@ -441,11 +441,16 @@ toward the 2027-01-19 launch are in
 
 | Item | State |
 |---|---|
-| The README names the current release, and `make check` fails when it does not | in review |
-| The node agent's privileges are listed in the chart README and pinned by a render test | in review |
-| The demo and anonymous identities cannot create a personal API token | in review |
-| `avuruobs crypto inventory`: the certificates, key algorithms and TLS settings a cluster declares, from the user's own kubeconfig, as a table, CSV, JSON or CycloneDX CBOM ([AEP](design/2026-12-07-crypto-inventory-command.md)) | in review |
-| CLI release binaries are signed like the images | in review |
+| The README names the current release, and `make check` fails when it does not | shipped |
+| The node agent's privileges are listed in the chart README and pinned by a render test | shipped |
+| The demo and anonymous identities cannot create a personal API token | shipped |
+| `avuruobs crypto inventory`: the certificates, key algorithms and TLS settings a cluster declares, from the user's own kubeconfig, as a table, CSV, JSON or CycloneDX CBOM ([AEP](design/2026-12-07-crypto-inventory-command.md)) | shipped |
+| CLI release binaries are signed like the images | shipped |
+
+The release also carries work that was already on trunk: an absolute time range
+on every screen, log panels that fold, widen and follow, and the collectors
+moved to the OpenTelemetry Collector 0.166.0 line for a security fix. The
+[changelog](CHANGELOG.md) has the detail.
 
 Tracked in the same plan and not tied to this release: the public demo and its
 tour, the quickstart tested on k3s and arm64, footprint numbers measured on a
