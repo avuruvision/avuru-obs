@@ -187,6 +187,15 @@ type Fake struct {
 	RevokedTokens   []string
 	TouchedTokens   []string
 
+	// AI gateway fakes. Workloads and keys keyed by ID (projects are disjoint
+	// in tests, so the id is enough); Save* overwrite, mirroring the
+	// ReplacingMergeTree upsert.
+	AIWorkloads   map[string]storage.AIWorkload
+	AIGatewayKeys map[string]storage.AIGatewayKey
+	// SaveAIGatewayKeyErr, when set, can fail one SaveAIGatewayKey (return
+	// non-nil and the row is not written).
+	SaveAIGatewayKeyErr func(storage.AIGatewayKey) error
+
 	// OAuth fakes. Same shape again: keyed by id/hash, live rows only, so a
 	// revoke deletes the entry rather than flagging it. OAuthErr forces a store
 	// failure — the middleware must answer 503, never 401, when the database is
@@ -1229,4 +1238,125 @@ func (f *Fake) TouchOAuthToken(_ context.Context, tokenHash string, at time.Time
 func (f *Fake) PodConnections(_ context.Context, q storage.InfraQuery) ([]storage.PodConnection, error) {
 	f.LastPodConnectionQuery = q
 	return f.PodConnectionRows, f.PodConnectionErr
+}
+
+// SaveAIWorkload mirrors the ReplacingMergeTree upsert by ID. No locking: the
+// Fake has no general mutex (only TrimMu, scoped to the trim methods), so
+// this matches the rest of the fake's unsynchronized map fields.
+func (f *Fake) SaveAIWorkload(_ context.Context, w storage.AIWorkload) error {
+	if f.AIWorkloads == nil {
+		f.AIWorkloads = map[string]storage.AIWorkload{}
+	}
+	f.AIWorkloads[w.ID] = w
+	return nil
+}
+
+// SaveAIGatewayKey mirrors the upsert; a later state replaces the earlier one.
+func (f *Fake) SaveAIGatewayKey(_ context.Context, k storage.AIGatewayKey) error {
+	if f.SaveAIGatewayKeyErr != nil {
+		if err := f.SaveAIGatewayKeyErr(k); err != nil {
+			return err
+		}
+	}
+	if f.AIGatewayKeys == nil {
+		f.AIGatewayKeys = map[string]storage.AIGatewayKey{}
+	}
+	f.AIGatewayKeys[k.ID] = k
+	return nil
+}
+
+// ResolveAIGatewayKeys includes revoked keys and skips pending (empty
+// UpstreamID), like the real read.
+func (f *Fake) ResolveAIGatewayKeys(_ context.Context, ids []string) (map[string]storage.AIGatewayKeyOwner, error) {
+	out := map[string]storage.AIGatewayKeyOwner{}
+	want := map[string]bool{}
+	for _, id := range ids {
+		want[id] = true
+	}
+	for _, k := range f.AIGatewayKeys {
+		if k.UpstreamID != "" && want[k.UpstreamID] {
+			out[k.UpstreamID] = storage.AIGatewayKeyOwner{Project: k.Project, Workload: k.WorkloadID, Key: k.ID}
+		}
+	}
+	return out, nil
+}
+
+// ListAIWorkloads filters by tenant set and sorts (Project, Name, ID) — no
+// locking, matching the rest of the fake's unsynchronized map fields (see
+// SaveAIWorkload above).
+func (f *Fake) ListAIWorkloads(_ context.Context, tenants []string, limit int) ([]storage.AIWorkload, error) {
+	in := map[string]bool{}
+	for _, t := range tenants {
+		in[t] = true
+	}
+	var out []storage.AIWorkload
+	for _, w := range f.AIWorkloads {
+		if in[w.Project] {
+			out = append(out, w)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Project != out[j].Project {
+			return out[i].Project < out[j].Project
+		}
+		if out[i].Name != out[j].Name {
+			return out[i].Name < out[j].Name
+		}
+		return out[i].ID < out[j].ID
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func (f *Fake) GetAIWorkload(_ context.Context, project, id string) (storage.AIWorkload, error) {
+	w, ok := f.AIWorkloads[id]
+	if !ok || w.Project != project {
+		return storage.AIWorkload{}, storage.ErrNotFound
+	}
+	return w, nil
+}
+
+// DeleteAIWorkload removes the entry, mirroring tombstone-then-FINAL.
+func (f *Fake) DeleteAIWorkload(_ context.Context, project, id string) error {
+	w, ok := f.AIWorkloads[id]
+	if !ok || w.Project != project {
+		return storage.ErrNotFound
+	}
+	delete(f.AIWorkloads, id)
+	return nil
+}
+
+// ListAIGatewayKeys mirrors the real read: live keys before revoked ones,
+// each newest first, at most limit.
+func (f *Fake) ListAIGatewayKeys(_ context.Context, project, workloadID string, limit int) ([]storage.AIGatewayKey, error) {
+	var out []storage.AIGatewayKey
+	for _, k := range f.AIGatewayKeys {
+		if k.Project == project && k.WorkloadID == workloadID {
+			out = append(out, k)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		ri, rj := out[i].State == storage.AIGatewayKeyRevoked, out[j].State == storage.AIGatewayKeyRevoked
+		if ri != rj {
+			return !ri
+		}
+		if !out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].CreatedAt.After(out[j].CreatedAt)
+		}
+		return out[i].ID < out[j].ID
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func (f *Fake) GetAIGatewayKey(_ context.Context, project, id string) (storage.AIGatewayKey, error) {
+	k, ok := f.AIGatewayKeys[id]
+	if !ok || k.Project != project {
+		return storage.AIGatewayKey{}, storage.ErrNotFound
+	}
+	return k, nil
 }

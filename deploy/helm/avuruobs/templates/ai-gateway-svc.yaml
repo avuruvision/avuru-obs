@@ -1,0 +1,22 @@
+{{- if include "avuruobs.aiGatewayEnabled" . }}
+{{- /* In-cluster only. The chart's Ingress never routes here: Bifrost's
+       management API shares this port with inference, and exposing inference
+       externally is an operator recipe that allowlists the inference paths
+       and nothing else. */}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "avuruobs.fullname" . }}-ai-gateway
+  labels:
+    {{- include "avuruobs.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ai-gateway
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "avuruobs.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: ai-gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+{{- end }}

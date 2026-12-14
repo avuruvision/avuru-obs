@@ -45,6 +45,13 @@ spec:
                   name: {{ include "avuruobs.ingestSecretName" . }}
                   key: internal-token
             {{- end }}
+            {{- if include "avuruobs.aiGatewayEnabled" . }}
+            - name: AVURUOBS_AI_GATEWAY_INGEST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "avuruobs.aiGatewaySecretName" . }}
+                  key: ingest-token
+            {{- end }}
             {{- if and .Values.gateway.forward.kafka.enabled .Values.gateway.forward.kafka.sasl.enabled }}
             {{- /* Same ${env:...} indirection: SASL credentials come from the
                    operator's Secret, never the gateway ConfigMap. */}}
@@ -67,6 +74,12 @@ spec:
               containerPort: 4317
             - name: otlp-http
               containerPort: 4318
+            {{- if include "avuruobs.aiGatewayEnabled" . }}
+            - name: otlp-ai-grpc
+              containerPort: 4337
+            - name: otlp-ai-http
+              containerPort: 4338
+            {{- end }}
             {{- if include "avuruobs.sentryEnabled" . }}
             - name: sentry-http
               containerPort: 4319

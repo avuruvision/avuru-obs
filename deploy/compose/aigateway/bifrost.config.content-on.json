@@ -1,0 +1,55 @@
+{
+  "client": {
+    "drop_excess_requests": false,
+    "enforce_auth_on_inference": true,
+    "disable_content_logging": false
+  },
+  "providers": {
+    "openai": {
+      "keys": [
+        { "name": "mock", "value": "env.MOCK_OPENAI_API_KEY", "models": ["gpt-4o", "gpt-4o-mini", "text-embedding-3-small"], "weight": 1.0 }
+      ],
+      "network_config": {
+        "base_url": "http://mockllm:8089",
+        "default_request_timeout_in_seconds": 30,
+        "max_retries": 1,
+        "allow_private_network": true
+      }
+    },
+    "anthropic": {
+      "keys": [
+        { "name": "mock", "value": "env.MOCK_ANTHROPIC_API_KEY", "models": ["claude-3-5-sonnet-20241022"], "weight": 1.0 }
+      ],
+      "network_config": {
+        "base_url": "http://mockllm:8089",
+        "default_request_timeout_in_seconds": 30,
+        "max_retries": 1,
+        "allow_private_network": true
+      }
+    }
+  },
+  "governance": {
+    "auth_config": { "is_enabled": false }
+  },
+  "config_store": {
+    "enabled": true,
+    "type": "sqlite",
+    "config": { "path": "/app/data/config.db" }
+  },
+  "logs_store": { "enabled": false },
+  "plugins": [
+    {
+      "name": "otel",
+      "enabled": true,
+      "config": {
+        "collector_url": "http://gateway:4318/v1/traces",
+        "protocol": "http",
+        "trace_type": "genai_extension",
+        "service_name": "ai-gateway",
+        "disable_content_logging": false,
+        "disable_root_span_content": false,
+        "metrics_enabled": false
+      }
+    }
+  ]
+}
