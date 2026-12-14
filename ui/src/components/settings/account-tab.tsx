@@ -44,7 +44,7 @@ export function AccountTab() {
   // case, so this is the defensive half of the same gate.
   if (!me || me.user.anonymous) {
     return (
-      <p className="text-sm text-base-content/55">
+      <p className="text-sm text-muted">
         No signed-in account. <a className="underline" href="/login">Sign in</a> to
         manage your credentials.
       </p>
@@ -115,7 +115,7 @@ function PasswordNote({ kind }: { kind: string }) {
         <CardTitle>Password</CardTitle>
       </CardHeader>
       <p
-        className="flex items-start gap-2 border-t border-neutral p-4 text-sm text-base-content/70"
+        className="flex items-start gap-2 border-t border-neutral p-4 text-sm text-muted"
         data-testid={testId}
       >
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
@@ -172,7 +172,7 @@ function ChangePasswordCard() {
       </CardHeader>
       <form onSubmit={submit} className="flex flex-col gap-3 border-t border-neutral p-4">
         <div className="grid max-w-2xl grid-cols-1 gap-2 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-xs text-base-content/60">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Current password
             <input
               className={inputClass}
@@ -184,7 +184,7 @@ function ChangePasswordCard() {
               required
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-base-content/60">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             New password
             <input
               className={inputClass}
@@ -196,7 +196,7 @@ function ChangePasswordCard() {
               required
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-base-content/60">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Confirm new password
             <input
               className={inputClass}

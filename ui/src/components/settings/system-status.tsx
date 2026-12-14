@@ -56,7 +56,7 @@ export function SystemStatus() {
         </div>
       </Card>
 
-      <p className="text-xs text-base-content/45">
+      <p className="text-xs text-muted">
         Storage usage, retention and the ClickHouse connection moved to{" "}
         <span className="font-mono">Settings → Storage</span>: this tab answers
         “is it healthy right now”, that one answers “where is my data and how

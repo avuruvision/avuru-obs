@@ -73,14 +73,16 @@ export function Select({
   };
 
   return (
-    <div className={cn("relative h-9", className)}>
+    <div className={cn("relative h-9 max-lg:h-11", className)}>
       <button
         ref={anchorRef}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-label={ariaLabel}
+        // The name must contain the visible text (WCAG 2.5.3): the chosen
+        // option's label, after what the field is.
+        aria-label={ariaLabel ? `${ariaLabel}: ${selected?.label ?? ""}` : undefined}
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKeyDown}
@@ -115,7 +117,7 @@ export function Select({
                   onMouseEnter={() => setActive(i)}
                   onClick={() => choose(o.value)}
                   className={cn(
-                    "flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-sm",
+                    "flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-sm max-lg:py-3",
                     i === active && "bg-base-300",
                     isSel ? "text-primary" : "text-base-content",
                   )}

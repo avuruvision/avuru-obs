@@ -43,7 +43,7 @@ export function NamespacesTable({ data }: { data: MeshNamespacesResponse }) {
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table data-testid="mesh-namespaces" className="table-dense w-full text-sm">
-            <thead className="text-xs text-base-content/55">
+            <thead className="text-xs text-muted">
               <tr className="border-b border-neutral text-left">
                 <SortableTh col={NAME} sort={sort} />
                 <SortableTh col={MODE} sort={sort} />
@@ -89,12 +89,12 @@ function NamespaceRow({ ns, checksSkipped }: { ns: MeshNamespace; checksSkipped?
             {ns.dataplaneMode}
           </Badge>
         ) : (
-          <span className="text-base-content/40" title="Not enrolled in the mesh">
+          <span className="text-muted" title="Not enrolled in the mesh">
             out of mesh
           </span>
         )}
       </td>
-      <td className="text-base-content/70">
+      <td className="text-muted">
         {ns.waypoint ? (
           <span title={ns.waypointNamespace ? `in ${ns.waypointNamespace}` : undefined}>
             {ns.waypoint}
@@ -119,7 +119,7 @@ function NamespaceRow({ ns, checksSkipped }: { ns: MeshNamespace; checksSkipped?
         }
       >
         {ns.workloads === undefined ? (
-          <span className="text-base-content/40">—</span>
+          <span className="text-muted">—</span>
         ) : (
           `${(ns.enrolled ?? 0).toLocaleString()}/${ns.workloads.toLocaleString()}`
         )}
@@ -132,7 +132,7 @@ function NamespaceRow({ ns, checksSkipped }: { ns: MeshNamespace; checksSkipped?
       </td>
       <td className="text-right tabular-nums">
         {ns.errors + ns.warnings === 0 ? (
-          <span className="text-base-content/40">—</span>
+          <span className="text-muted">—</span>
         ) : (
           <span className={ns.errors > 0 ? "text-error" : "text-warning"}>
             <AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden />

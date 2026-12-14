@@ -79,7 +79,7 @@ export function ServiceGroupForm({
       data-testid="service-group-form"
     >
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Name
           <input
             className={inputClass}
@@ -91,7 +91,7 @@ export function ServiceGroupForm({
             data-testid="service-group-name"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Criticality tier
           <Select
             value={tier}
@@ -103,7 +103,7 @@ export function ServiceGroupForm({
         </label>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Namespaces <span className="text-muted">(one per line)</span>
           <textarea
             className={areaClass}
@@ -113,7 +113,7 @@ export function ServiceGroupForm({
             data-testid="service-group-namespaces"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Services <span className="text-muted">(one per line)</span>
           <textarea
             className={areaClass}

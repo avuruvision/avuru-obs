@@ -22,7 +22,7 @@ import { ProjectSwitcher } from "./project-switcher";
 // Exact nav-item styling copied from the Settings link's inactive state so the
 // auth control reads as one more entry in the primary nav.
 const NAV_ITEM_CLASS =
-  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors text-base-content/75 hover:bg-base-300 hover:text-base-content";
+  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors max-lg:min-h-11 text-base-content/75 hover:bg-base-300 hover:text-base-content";
 
 // Auth affordance pinned under the nav: Sign out for a real session, Sign in
 // for the anonymous fallback, and nothing when identity is unknown (auth off
@@ -135,7 +135,7 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
                   aria-label={label}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
+                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors max-lg:min-h-11",
                     active
                       ? "bg-primary font-medium text-primary-content"
                       : "text-base-content/75 hover:bg-base-300 hover:text-base-content",
@@ -157,7 +157,7 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
           hidden={mobile}
           onClick={toggle}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="flex w-full items-center justify-center rounded-lg py-1.5 text-base-content/75 hover:bg-base-300 hover:text-base-content"
+          className="flex w-full items-center justify-center rounded-lg py-1.5 text-base-content/75 max-lg:min-h-11 hover:bg-base-300 hover:text-base-content"
         >
           {collapsed ? (
             <ChevronsRight className="h-4 w-4" />

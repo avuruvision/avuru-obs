@@ -5,7 +5,7 @@ export function Spinner({ className }: { className?: string }) {
   return (
     <Loader2
       aria-label="Loading"
-      className={cn("h-5 w-5 animate-spin text-base-content/40", className)}
+      className={cn("h-5 w-5 animate-spin text-muted", className)}
     />
   );
 }

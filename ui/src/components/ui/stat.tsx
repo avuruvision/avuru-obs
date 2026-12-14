@@ -29,7 +29,7 @@ export function Stat({
       >
         {value}
       </p>
-      {sub ? <p className="text-xs text-base-content/45">{sub}</p> : null}
+      {sub ? <p className="text-xs text-muted">{sub}</p> : null}
     </div>
   );
 }

@@ -24,7 +24,7 @@ function Stat({
 }) {
   return (
     <div className="flex flex-col" title={title}>
-      <span className="text-[9px] font-semibold uppercase tracking-wider text-base-content/45">
+      <span className="text-[9px] font-semibold uppercase tracking-wider text-muted">
         {label}
       </span>
       <span className={tone === "error" ? "font-mono text-xs font-semibold text-error" : "font-mono text-xs"}>

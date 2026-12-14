@@ -36,8 +36,8 @@ export function TierLane({
       <div className="flex items-center gap-2 border-b border-neutral pb-1.5">
         <span className={cn("h-2.5 w-2.5 rounded-full", statusDotClass(status))} aria-hidden />
         <h2 className="text-sm font-semibold">{title}</h2>
-        {subtitle && <span className="text-xs text-base-content/45">{subtitle}</span>}
-        <span className="ml-auto text-xs text-base-content/45">{statusLabel(status)}</span>
+        {subtitle && <span className="text-xs text-muted">{subtitle}</span>}
+        <span className="ml-auto text-xs text-muted">{statusLabel(status)}</span>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {groups.map((g) => (

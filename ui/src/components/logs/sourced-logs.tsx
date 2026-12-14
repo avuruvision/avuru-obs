@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { FilterX, ScrollText, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useURLState } from "@/hooks/use-url-state";
@@ -127,7 +128,7 @@ export function SourcedLogs({
                 setMany({ [keys.q]: (e.target as HTMLInputElement).value || undefined });
               }
             }}
-            className="h-9 w-64 bg-transparent text-sm outline-none placeholder:text-base-content/40"
+            className="h-9 w-64 bg-transparent max-lg:h-11 text-sm outline-none placeholder:text-base-content/40"
           />
         </div>
         <Select
@@ -151,20 +152,16 @@ export function SourcedLogs({
                   ? "At least one source stays on"
                   : undefined;
               return (
-                <label
+                <Checkbox
                   key={s}
-                  className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70"
+                  className="text-xs text-muted"
                   title={title}
+                  checked={enabled.has(s)}
+                  disabled={unavailable || last}
+                  onChange={() => toggle(s)}
                 >
-                  <input
-                    type="checkbox"
-                    checked={enabled.has(s)}
-                    disabled={unavailable || last}
-                    onChange={() => toggle(s)}
-                    className="accent-primary"
-                  />
                   {s === "app" ? <span className="font-mono">{appLabel}</span> : s}
-                </label>
+                </Checkbox>
               );
             })}
           </div>
@@ -219,7 +216,7 @@ function SourcesLine({
   const proxiesOff = Boolean(sources.proxiesUnavailable);
   return (
     <div
-      className="flex flex-col gap-1 text-xs text-base-content/55"
+      className="flex flex-col gap-1 text-xs text-muted"
       data-testid={testId}
     >
       <p className="flex flex-wrap gap-x-3">

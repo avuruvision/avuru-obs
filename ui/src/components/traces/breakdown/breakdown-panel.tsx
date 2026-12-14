@@ -228,27 +228,27 @@ export function BreakdownPanel({
                     <td className="px-4 py-1.5 text-right font-mono">
                       {g.count.toLocaleString()}
                     </td>
-                    <td className="px-4 py-1.5 text-right font-mono text-base-content/60">
+                    <td className="px-4 py-1.5 text-right font-mono text-muted">
                       {formatPercent(total && total.count > 0 ? g.count / total.count : 0)}
                     </td>
                     <td className="px-4 py-1.5 text-right font-mono">
                       {g.errorCount > 0 ? (
                         <span className="text-error">{formatPercent(g.errorRate)}</span>
                       ) : (
-                        <span className="text-base-content/30">—</span>
+                        <span className="text-muted">—</span>
                       )}
                     </td>
                     <td className="px-4 py-1.5 text-right font-mono">
                       {g.refusedCount ? (
                         <span className="text-warning">{formatPercent(g.refusedRate ?? 0)}</span>
                       ) : (
-                        <span className="text-base-content/30">—</span>
+                        <span className="text-muted">—</span>
                       )}
                     </td>
                     <td className="px-4 py-1.5 text-right font-mono">
                       {g.p95Ms !== undefined ? formatMs(g.p95Ms) : "—"}
                     </td>
-                    <td className="px-4 py-1.5 text-right font-mono text-base-content/60">
+                    <td className="px-4 py-1.5 text-right font-mono text-muted">
                       {formatMs(g.durationMsSum)}
                     </td>
                   </tr>

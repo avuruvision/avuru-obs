@@ -29,6 +29,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@types/cytoscape": "^3.31.0",

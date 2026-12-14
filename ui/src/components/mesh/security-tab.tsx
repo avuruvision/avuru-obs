@@ -90,14 +90,14 @@ export function SecurityTab({
           </div>
         </div>
         {rows.length === 0 ? (
-          <p className="px-4 py-3 text-xs text-base-content/55">
+          <p className="px-4 py-3 text-xs text-muted">
             The proxies answered and reported no workload in this window.
           </p>
         ) : (
           <SecurityTable rows={visible} declared={data.declared} />
         )}
         {rows.length > 0 && visible.length === 0 && (
-          <p className="px-4 py-3 text-xs text-base-content/55">
+          <p className="px-4 py-3 text-xs text-muted">
             No workload matches those filters.
           </p>
         )}
@@ -105,7 +105,7 @@ export function SecurityTab({
             of "default" from a module that never read the cluster would claim
             a policy nobody looked up. */}
         {!data.declared && (
-          <p className="border-t border-neutral px-4 py-2 text-xs text-base-content/55">
+          <p className="border-t border-neutral px-4 py-2 text-xs text-muted">
             Declared mode not read — enable the mesh-config module to see what
             the cluster says.
           </p>
@@ -140,7 +140,7 @@ function DataPlaneBanner({ data }: { data: MeshSecurityResponse }) {
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
         <div className="min-w-0">
           <h2 className="text-sm font-medium">{heading}</h2>
-          <p className="mt-1 text-xs text-base-content/70">
+          <p className="mt-1 text-xs text-muted">
             {data.reason ?? "No data-plane metrics in this window."} Until the
             proxies are read, nothing here can say whether traffic crossed the
             mesh under mutual TLS — a data plane nobody scrapes reports no

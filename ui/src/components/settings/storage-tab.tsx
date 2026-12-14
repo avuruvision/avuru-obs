@@ -56,7 +56,7 @@ export function StorageTab() {
             ))}
           </tbody>
         </table>
-        <p className="border-t border-neutral px-4 py-2 text-xs text-base-content/45">
+        <p className="border-t border-neutral px-4 py-2 text-xs text-muted">
           Size is on disk (compressed). Retention is set with{" "}
           <code className="rounded bg-base-300 px-1">--set retention.traces=…</code>{" "}
           and applied to the tables when the migration runs. A single project
@@ -105,7 +105,7 @@ function ConnectionCard({ c }: { c: StorageConnection }) {
           </div>
         ))}
       </dl>
-      <p className="border-t border-neutral px-4 py-2 text-xs text-base-content/45">
+      <p className="border-t border-neutral px-4 py-2 text-xs text-muted">
         Read-only: ClickHouse is where everything is stored, so it can’t hold its
         own connection details. Change them with{" "}
         <code className="rounded bg-base-300 px-1">
@@ -147,16 +147,16 @@ function ProjectUsageCard({ p }: { p: ProjectUsage }) {
             <tr key={s.signal} className="border-b border-neutral/50 last:border-0">
               <td className="font-medium capitalize">{s.signal}</td>
               <td className="text-right font-mono">{formatBytes(s.estimatedBytes)}</td>
-              <td className="text-right font-mono text-base-content/70">
+              <td className="text-right font-mono text-muted">
                 {s.rows.toLocaleString()}
               </td>
-              <td className="text-right font-mono text-base-content/70">
+              <td className="text-right font-mono text-muted">
                 {s.rowsPerMinute > 0 ? `${s.rowsPerMinute.toFixed(1)}/min` : "—"}
               </td>
-              <td className="text-right text-base-content/70">
+              <td className="text-right text-muted">
                 {s.oldest ? formatAgo(s.oldest) : "—"}
               </td>
-              <td className="text-right font-mono text-base-content/70">
+              <td className="text-right font-mono text-muted">
                 {p.retentionVaries ? (
                   <span title="Members keep different windows — open each member project">
                     varies
@@ -164,7 +164,7 @@ function ProjectUsageCard({ p }: { p: ProjectUsage }) {
                 ) : (
                   <>
                     {s.retentionDays}d{" "}
-                    <span className="text-base-content/45">
+                    <span className="text-muted">
                       {s.inherited ? "(install)" : "(own)"}
                     </span>
                   </>
@@ -174,7 +174,7 @@ function ProjectUsageCard({ p }: { p: ProjectUsage }) {
           ))}
         </tbody>
       </table>
-      <p className="border-t border-neutral px-4 py-2 text-xs text-base-content/45">
+      <p className="border-t border-neutral px-4 py-2 text-xs text-muted">
         Size is an estimate: parts hold every project&apos;s rows together, so a
         project&apos;s share is apportioned by row count. Rows, ingest rate and
         &ldquo;data since&rdquo; are exact.
@@ -195,16 +195,16 @@ function SignalRow({ s }: { s: SignalStats }) {
     <tr className="border-b border-neutral/50 last:border-0">
       <td className="font-medium capitalize">{s.signal}</td>
       <td className="text-right font-mono">{formatBytes(s.compressedBytes)}</td>
-      <td className="text-right font-mono text-base-content/70">
+      <td className="text-right font-mono text-muted">
         {s.compression > 0 ? `${s.compression.toFixed(1)}x` : "—"}
       </td>
-      <td className="text-right font-mono text-base-content/70">
+      <td className="text-right font-mono text-muted">
         {s.rows.toLocaleString()}
       </td>
-      <td className="text-right text-base-content/70">
+      <td className="text-right text-muted">
         {s.oldest ? formatAgo(s.oldest) : "—"}
       </td>
-      <td className="text-right font-mono text-base-content/70">
+      <td className="text-right font-mono text-muted">
         {drifted || notApplied ? (
           <span
             className="inline-flex items-center gap-1 text-warning"
@@ -236,7 +236,7 @@ function DiskBar({ d }: { d: DiskStats }) {
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium">{d.name}</span>
-        <span className="font-mono text-base-content/60">
+        <span className="font-mono text-muted">
           {pct.toFixed(0)}% · {formatBytes(d.freeBytes)} free /{" "}
           {formatBytes(d.totalBytes)}
         </span>

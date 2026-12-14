@@ -40,7 +40,7 @@ export function CarriedTable({ edges }: { edges: ServiceEdge[] }) {
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
         <table data-testid="mesh-carried" className="table-dense w-full text-sm">
-          <thead className="text-xs text-base-content/55">
+          <thead className="text-xs text-muted">
             <tr className="border-b border-neutral text-left">
               <SortableTh col={SOURCE} sort={sort} />
               <SortableTh col={TARGET} sort={sort} />

@@ -24,7 +24,7 @@ export function RequestBreakdown({
     <section data-testid="mesh-requests" className="flex flex-col gap-2">
       <div>
         <h2 className="text-sm font-medium">Requests by outcome</h2>
-        <p className="mt-0.5 text-xs text-base-content/55">
+        <p className="mt-0.5 text-xs text-muted">
           As this workload&apos;s proxy counted them — the dimensions no
           application span carries.
         </p>
@@ -32,7 +32,7 @@ export function RequestBreakdown({
       {!data.measured ? (
         // No table: a table of zeros here would say "no failures" about a
         // workload nobody measured.
-        <p className="text-xs text-base-content/60">
+        <p className="text-xs text-muted">
           {data.reason ?? "No data-plane series for this workload in this window."}
         </p>
       ) : (
@@ -51,17 +51,17 @@ export function RequestBreakdown({
 function FlagsCard({ data }: { data: MeshWorkloadRequests }) {
   return (
     <Card className="overflow-hidden">
-      <div className="border-b border-neutral px-4 py-2 text-xs text-base-content/55">
+      <div className="border-b border-neutral px-4 py-2 text-xs text-muted">
         Response flags
         {data.reporter && <span className="ml-1.5 text-muted">reported by {data.reporter}</span>}
       </div>
       {data.responseFlags.length === 0 ? (
-        <p className="px-4 py-3 text-xs text-base-content/55">
+        <p className="px-4 py-3 text-xs text-muted">
           No requests counted in this window.
         </p>
       ) : (
         <table data-testid="mesh-response-flags" className="table-dense w-full text-sm">
-          <thead className="text-xs text-base-content/55">
+          <thead className="text-xs text-muted">
             <tr className="border-b border-neutral text-left">
               <th>Flag</th>
               <th>Meaning</th>
@@ -86,7 +86,7 @@ function FlagsCard({ data }: { data: MeshWorkloadRequests }) {
           </tbody>
         </table>
       )}
-      <p className="border-t border-neutral px-4 py-2 text-xs text-base-content/45">
+      <p className="border-t border-neutral px-4 py-2 text-xs text-muted">
         {data.upstreamStatsHint}
       </p>
     </Card>
@@ -96,16 +96,16 @@ function FlagsCard({ data }: { data: MeshWorkloadRequests }) {
 function VersionsCard({ data }: { data: MeshWorkloadRequests }) {
   return (
     <Card className="overflow-hidden">
-      <div className="border-b border-neutral px-4 py-2 text-xs text-base-content/55">
+      <div className="border-b border-neutral px-4 py-2 text-xs text-muted">
         By destination version
       </div>
       {data.destinationVersions.length === 0 ? (
-        <p className="px-4 py-3 text-xs text-base-content/55">
+        <p className="px-4 py-3 text-xs text-muted">
           No destination version reported — the pods carry no version label.
         </p>
       ) : (
         <table data-testid="mesh-destination-versions" className="table-dense w-full text-sm">
-          <thead className="text-xs text-base-content/55">
+          <thead className="text-xs text-muted">
             <tr className="border-b border-neutral text-left">
               <th>Version</th>
               <th className="text-right">Requests</th>

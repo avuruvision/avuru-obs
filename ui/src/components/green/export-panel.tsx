@@ -41,7 +41,7 @@ export function ExportPanel({ time }: { time: TimeParams }) {
         <Download className="h-4 w-4 text-primary" aria-hidden />
         <h3 className="text-sm font-semibold">CSRD export</h3>
       </div>
-      <p className="text-xs text-base-content/55">
+      <p className="text-xs text-muted">
         Per-service energy and carbon for the selected window, with the
         methodology block — formula, factor provenance, coverage, and metric
         names — an auditor needs to reproduce the numbers.

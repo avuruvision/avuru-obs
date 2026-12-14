@@ -61,7 +61,7 @@ export function GreenEmptyState() {
               </span>
               <span>
                 <span className="font-medium">{c.ok}</span>
-                <span className="block text-xs text-base-content/55">{c.detail}</span>
+                <span className="block text-xs text-muted">{c.detail}</span>
               </span>
             </li>
           ))}
@@ -69,7 +69,7 @@ export function GreenEmptyState() {
 
         <div className="mt-4">
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-xs font-medium text-base-content/70">
+            <span className="text-xs font-medium text-muted">
               Enable the module and its sensor
             </span>
             <CopyButton value={HELM_SNIPPET} label="Copy" ariaLabel="Copy Helm command" />
@@ -85,7 +85,7 @@ export function GreenEmptyState() {
 
         <div className="mt-4 border-t border-neutral/50 pt-4">
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-xs font-medium text-base-content/70">
+            <span className="text-xs font-medium text-muted">
               No RAPL? Estimate instead (requires the above)
             </span>
             <CopyButton

@@ -85,7 +85,7 @@ export function ProxyDetail({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-base-content"
+          className="inline-flex items-center gap-1 text-xs text-muted hover:text-base-content"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
           All proxies
@@ -97,7 +97,7 @@ export function ProxyDetail({
           </Badge>
         )}
         {proxy.namespace && (
-          <span className="text-xs text-base-content/60">{proxy.namespace}</span>
+          <span className="text-xs text-muted">{proxy.namespace}</span>
         )}
         {/* Traces, logs and errors for a proxy are the same screens every other
             workload uses. Linking beats reimplementing three tabs that would
@@ -235,7 +235,7 @@ export function ProxyDetail({
       <section className="flex flex-col gap-2">
         <div>
           <h2 className="text-sm font-medium">Dependencies carried</h2>
-          <p className="mt-0.5 text-xs text-base-content/55">
+          <p className="mt-0.5 text-xs text-muted">
             Calls between applications that only happen because this proxy
             forwards them. When it fails, these are what breaks.
           </p>

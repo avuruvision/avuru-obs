@@ -29,7 +29,7 @@ export function ConnectedAppsCard() {
       <CardHeader>
         <CardTitle>
           <span className="inline-flex items-center gap-2">
-            <Plug className="h-4 w-4 text-base-content/60" aria-hidden />
+            <Plug className="h-4 w-4 text-muted" aria-hidden />
             Connected applications
           </span>
         </CardTitle>
@@ -37,7 +37,7 @@ export function ConnectedAppsCard() {
       </CardHeader>
 
       <div className="flex flex-col gap-3 border-t border-neutral p-4">
-        <p className="flex items-start gap-1.5 text-xs text-base-content/60">
+        <p className="flex items-start gap-1.5 text-xs text-muted">
           <ShieldQuestion className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>
             These names were supplied by the applications themselves and are not

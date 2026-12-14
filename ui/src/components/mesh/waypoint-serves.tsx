@@ -28,12 +28,12 @@ export function WaypointServes({ namespace, name }: { namespace: string; name: s
       {serves.isLoading ? (
         <CenteredSpinner />
       ) : serves.isError || !data ? (
-        <p className="text-xs text-base-content/55">
+        <p className="text-xs text-muted">
           No waypoint {namespace}/{name} in the cluster snapshot: no Gateway of that
           name, and nothing bound to it.
         </p>
       ) : data.state !== "ok" ? (
-        <p className="text-xs text-base-content/55">
+        <p className="text-xs text-muted">
           {data.reason ?? "The cluster's mesh configuration could not be read."}
         </p>
       ) : (
@@ -46,7 +46,7 @@ export function WaypointServes({ namespace, name }: { namespace: string; name: s
             </p>
           )}
           {bound === 0 ? (
-            <p className="text-xs text-base-content/55">Nothing is bound to this waypoint.</p>
+            <p className="text-xs text-muted">Nothing is bound to this waypoint.</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-3">
               <BoundList title="Namespaces" items={data.namespaces} href={(ns) => workloadsIn(ns)} />
@@ -83,11 +83,11 @@ function BoundList({
 }) {
   return (
     <div>
-      <h3 className="text-xs text-base-content/55">
+      <h3 className="text-xs text-muted">
         {title} <span className="tabular-nums">({items.length})</span>
       </h3>
       {items.length === 0 ? (
-        <p className="mt-1 text-xs text-base-content/40">—</p>
+        <p className="mt-1 text-xs text-muted">—</p>
       ) : (
         <ul className="mt-1 flex flex-col gap-0.5 font-mono text-xs">
           {items.map((item) => (

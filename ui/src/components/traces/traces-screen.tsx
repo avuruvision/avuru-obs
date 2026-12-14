@@ -153,7 +153,7 @@ export function TracesScreen() {
         />
       ) : (
         <div className="flex flex-col gap-2">
-          <label className="flex cursor-pointer items-center gap-1.5 self-end text-xs text-base-content/70">
+          <label className="flex cursor-pointer items-center gap-1.5 self-end text-xs text-muted">
             <input
               type="checkbox"
               checked={groupByService}

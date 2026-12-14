@@ -16,7 +16,7 @@ export function Sparkline({
   className?: string;
 }) {
   if (points.length < 2) {
-    return <span className="text-xs text-base-content/30">—</span>;
+    return <span className="text-xs text-muted">—</span>;
   }
   const values = points.map((p) => p.value);
   const min = Math.min(...values);

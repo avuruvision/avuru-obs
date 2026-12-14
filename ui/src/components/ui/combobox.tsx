@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { useAnchoredLayer } from "@/hooks/use-anchored-layer";
 
 const INPUT =
-  "h-9 w-full rounded-lg border border-neutral bg-base-100 px-3 text-sm outline-none placeholder:text-base-content/40 focus:border-primary";
+  "h-9 max-lg:h-11 w-full rounded-lg border border-neutral bg-base-100 px-3 text-sm outline-none placeholder:text-base-content/40 focus:border-primary";
 
 // Free-text filter with type-ahead suggestions — an editable input plus a
 // portalled listbox of matching options (same primitives as Select,

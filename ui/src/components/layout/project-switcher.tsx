@@ -40,7 +40,10 @@ export function ProjectSwitcher({ collapsed }: { collapsed: boolean }) {
     <div ref={ref} className="relative">
       <button
         type="button"
-        aria-label="Switch project"
+        // Expanded, the name is the visible text ("Project <name>", WCAG 2.5.3)
+        // plus a screen-reader-only hint. Collapsed, nothing is visible, so the
+        // name is spelled out.
+        aria-label={collapsed ? "Switch project" : undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         title={collapsed ? `Project: ${project}` : undefined}
@@ -49,7 +52,7 @@ export function ProjectSwitcher({ collapsed }: { collapsed: boolean }) {
           if (e.key === "Escape") setOpen(false);
         }}
         className={cn(
-          "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-base-300",
+          "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors max-lg:min-h-11 hover:bg-base-300",
           collapsed && "justify-center px-0",
         )}
       >
@@ -59,7 +62,7 @@ export function ProjectSwitcher({ collapsed }: { collapsed: boolean }) {
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-[10px] uppercase tracking-wider text-base-content/75">
                 Project
-              </span>
+              </span>{" "}
               <span className="flex items-center gap-1">
                 <span className="truncate text-sm font-medium">{activeLabel}</span>
                 {activeMembers > 0 && (
@@ -69,6 +72,7 @@ export function ProjectSwitcher({ collapsed }: { collapsed: boolean }) {
                   />
                 )}
               </span>
+              <span className="sr-only">, switch project</span>
             </span>
             <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-base-content/75" aria-hidden />
           </>
@@ -92,7 +96,7 @@ export function ProjectSwitcher({ collapsed }: { collapsed: boolean }) {
                   setOpen(false);
                 }}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-sm hover:bg-base-300",
+                  "flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-sm max-lg:py-3 hover:bg-base-300",
                   isSel ? "text-primary" : "text-base-content",
                 )}
               >

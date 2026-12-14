@@ -49,7 +49,7 @@ export function ApiTokensCard() {
       <CardHeader>
         <CardTitle>
           <span className="inline-flex items-center gap-2">
-            <KeySquare className="h-4 w-4 text-base-content/60" aria-hidden />
+            <KeySquare className="h-4 w-4 text-muted" aria-hidden />
             API tokens
           </span>
         </CardTitle>
@@ -59,7 +59,7 @@ export function ApiTokensCard() {
       </CardHeader>
 
       <div className="flex flex-col gap-3 border-t border-neutral p-4">
-        <p className="text-xs text-base-content/60">
+        <p className="text-xs text-muted">
           A token is sent as{" "}
           <span className="font-mono">Authorization: Bearer …</span> and acts
           with <strong>your current permissions</strong>, read live on every
@@ -68,9 +68,9 @@ export function ApiTokensCard() {
         </p>
 
         {isLoading ? (
-          <p className="text-xs text-base-content/45">Loading tokens…</p>
+          <p className="text-xs text-muted">Loading tokens…</p>
         ) : tokens.length === 0 ? (
-          <p className="text-xs text-base-content/45" data-testid="api-tokens-empty">
+          <p className="text-xs text-muted" data-testid="api-tokens-empty">
             No tokens yet. Create one below for non-interactive access.
           </p>
         ) : (

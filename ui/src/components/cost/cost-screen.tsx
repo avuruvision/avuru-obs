@@ -162,7 +162,7 @@ export function CostScreen() {
           {/* A node can be full and idle at once, and only one of those is a
               capacity problem. Saying it once here beats a legend nobody
               reads. */}
-          <p className="border-t border-neutral px-4 py-2 text-xs text-base-content/45">
+          <p className="border-t border-neutral px-4 py-2 text-xs text-muted">
             A node that is fully <em>requested</em> takes no more pods, however
             little it is <em>using</em> — that gap is the same waste the
             workload table ranks, seen from the machine you are paying for.
@@ -187,7 +187,7 @@ function WorkloadRow({ r, priced }: { r: WorkloadCost; priced: boolean }) {
     <tr className="border-b border-neutral/50 last:border-0">
       <td>
         <span className="font-medium">{r.workload}</span>
-        <span className="ml-1.5 text-xs text-base-content/45">{r.namespace}</span>
+        <span className="ml-1.5 text-xs text-muted">{r.namespace}</span>
         {r.requestsNothing && (
           <Badge tone="warning" title="No CPU or memory request declared">
             requests nothing
@@ -197,7 +197,7 @@ function WorkloadRow({ r, priced }: { r: WorkloadCost; priced: boolean }) {
       <td className="text-right">
         {r.requestsNothing ? "—" : `${r.reservedCpuCores.toFixed(2)}`}
       </td>
-      <td className="text-right text-base-content/60">
+      <td className="text-right text-muted">
         {r.usedCpuCoresPeak.toFixed(2)} / {r.usedCpuCoresMean.toFixed(2)}
       </td>
       <td className="text-right">
@@ -227,9 +227,9 @@ function NodeRow({ n }: { n: NodeCost }) {
     <tr className="border-b border-neutral/50 last:border-0">
       <td className="font-medium">{n.node}</td>
       <td className="text-right">{formatPercent(cpuReq)}</td>
-      <td className="text-right text-base-content/60">{formatPercent(cpuUse)}</td>
+      <td className="text-right text-muted">{formatPercent(cpuUse)}</td>
       <td className="text-right">{formatPercent(memReq)}</td>
-      <td className="text-right text-base-content/60">{formatPercent(memUse)}</td>
+      <td className="text-right text-muted">{formatPercent(memUse)}</td>
     </tr>
   );
 }

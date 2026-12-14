@@ -44,7 +44,7 @@ export default function ClusterXRay({ nodes, pods, allNodes, loading, podsError 
   const inventory = () => setMany({ view: undefined, isolate: undefined });
   return <div data-testid="cluster-xray" className="space-y-4">
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {[["OBSERVED NODES", String(sceneNodes.length)], ["OBSERVED NODE CPU", cpuMeasured ? `${cpu.toFixed(2)} cores` : "Not reported"], ["OBSERVED NODE MEMORY", memoryMeasured ? formatBytes(memory) : "Not reported"], ["REPORTED NODE RX + TX", network > 0 ? `${formatBytes(network)}/s` : "Idle / unreported"]].map(([label, value]) => <div key={label} className="rounded-lg border border-neutral bg-base-200 px-4 py-3"><p className="text-[9px] tracking-widest text-base-content/65">{label}</p><p className="mt-2 text-xl font-medium tabular-nums">{value}</p></div>)}
+      {[["OBSERVED NODES", String(sceneNodes.length)], ["OBSERVED NODE CPU", cpuMeasured ? `${cpu.toFixed(2)} cores` : "Not reported"], ["OBSERVED NODE MEMORY", memoryMeasured ? formatBytes(memory) : "Not reported"], ["REPORTED NODE RX + TX", network > 0 ? `${formatBytes(network)}/s` : "Idle / unreported"]].map(([label, value]) => <div key={label} className="rounded-lg border border-neutral bg-base-200 px-4 py-3"><p className="text-[9px] tracking-widest text-muted">{label}</p><p className="mt-2 text-xl font-medium tabular-nums">{value}</p></div>)}
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <Select ariaLabel="Focus node in X-Ray" className="w-64 max-w-full" value={node ?? "__all__"} onChange={v => setMany({ node: v === "__all__" ? undefined : v, isolate: undefined })}
@@ -52,9 +52,9 @@ export default function ClusterXRay({ nodes, pods, allNodes, loading, podsError 
       <Select ariaLabel="Select Pod to inspect" className="w-80 max-w-full" value={selected ?? "__none__"} onChange={v => setMany({ pod: v === "__none__" ? undefined : v, isolate: undefined })}
         options={[{ value: "__none__", label: selected && !pod ? "Selection outside this view" : "Select a Pod to inspect" }, ...pods.map(p => ({ value: podKey(p), label: p.name, hint: `${p.namespace} · ${p.node || "Node not reported"}` }))]} />
     </div>
-    {loading && <p role="status" className="text-sm text-base-content/65">Loading Pod metrics…</p>}
+    {loading && <p role="status" className="text-sm text-muted">Loading Pod metrics…</p>}
     {podsError && <p role="alert" className="text-sm text-error">Pod metrics could not be loaded. Node placement is still available.</p>}
-    {!loading && !podsError && !pods.length && <p className="text-sm text-base-content/65">No Pods in the current window and filters.</p>}
+    {!loading && !podsError && !pods.length && <p className="text-sm text-muted">No Pods in the current window and filters.</p>}
     {bounded && <p role="status" className="text-xs text-warning">Scene shows {model.nodes.length} of {model.nodeTotal} nodes and {model.pods.length} of {model.podTotal} loaded Pods. Limit: {MAX_NODES} nodes, {PODS_PER_NODE} Pods per node. Narrow your filters to inspect the rest.</p>}
     <div className="xray-surface overflow-hidden rounded-xl border border-neutral">
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_18rem]">
@@ -67,7 +67,7 @@ export default function ClusterXRay({ nodes, pods, allNodes, loading, podsError 
           onClear={() => setMany({ pod: undefined, isolate: undefined })} onIsolate={() => setMany({ isolate: settings.isolated ? undefined : "true" })} />
       </div>
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-base-content/65">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
       <p>Logical infrastructure illustration · up to 200 Pods loaded per node filter · particle speed is illustrative.</p>
       {connections.isError ? <div className="flex items-center gap-2"><span className="text-warning">Connections unavailable.</span><Button size="sm" onClick={() => connections.refetch()}>Retry connections</Button></div>
         : connections.isLoading ? <span role="status">Loading connections…</span>

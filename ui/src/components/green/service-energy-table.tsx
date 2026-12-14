@@ -75,7 +75,7 @@ export function ServiceEnergyTable({ services }: { services: GreenServiceEnergy[
                     <div className="flex justify-end">
                       <Sparkline
                         points={(s.points ?? []).map((p) => ({ time: p.time, value: p.wh }))}
-                        className={synthetic ? "text-base-content/30" : "text-success"}
+                        className={synthetic ? "text-muted" : "text-success"}
                       />
                     </div>
                   </td>

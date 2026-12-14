@@ -44,7 +44,7 @@ export function WorkloadOverview({ w, data }: { w: MeshWorkload; data: Detail })
           <h2 className="mb-3 text-sm font-medium">Related</h2>
           <dl className="grid grid-cols-1 gap-3 text-sm">
             <div>
-              <dt className="text-xs text-base-content/55">Services</dt>
+              <dt className="text-xs text-muted">Services</dt>
               <dd className="mt-0.5 flex flex-wrap gap-2 font-mono text-xs">
                 {w.services.length === 0
                   ? "none select it"
@@ -63,7 +63,7 @@ export function WorkloadOverview({ w, data }: { w: MeshWorkload; data: Detail })
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-base-content/55">L7 waypoint</dt>
+              <dt className="text-xs text-muted">L7 waypoint</dt>
               <dd className="mt-0.5 font-mono text-xs">
                 {w.waypoint ? (
                   <>
@@ -77,7 +77,7 @@ export function WorkloadOverview({ w, data }: { w: MeshWorkload; data: Detail })
                       {w.waypointNamespace ? ` in ${w.waypointNamespace}` : ""}
                     </Link>
                     {w.waypointSource ? (
-                      <span className="ml-1 text-base-content/45">bound at {w.waypointSource} scope</span>
+                      <span className="ml-1 text-muted">bound at {w.waypointSource} scope</span>
                     ) : null}
                   </>
                 ) : (
@@ -92,7 +92,7 @@ export function WorkloadOverview({ w, data }: { w: MeshWorkload; data: Detail })
       <Card className="p-4">
         <h2 className="mb-2 text-sm font-medium">Labels</h2>
         {labels.length === 0 ? (
-          <p className="text-xs text-base-content/55">No labels.</p>
+          <p className="text-xs text-muted">No labels.</p>
         ) : (
           <div className="flex flex-wrap gap-1.5" data-testid="mesh-workload-labels">
             {labels.map(([k, v]) => (
@@ -103,17 +103,17 @@ export function WorkloadOverview({ w, data }: { w: MeshWorkload; data: Detail })
           </div>
         )}
         <details className="mt-3">
-          <summary className="cursor-pointer text-xs text-base-content/60">
+          <summary className="cursor-pointer text-xs text-muted">
             Annotations ({annotations.length}
             {data.annotationsCut ? ", list cut by the hub" : ""})
           </summary>
           {annotations.length === 0 ? (
-            <p className="mt-1 text-xs text-base-content/55">No annotations on the controller.</p>
+            <p className="mt-1 text-xs text-muted">No annotations on the controller.</p>
           ) : (
             <dl className="mt-2 grid gap-1 font-mono text-xs">
               {annotations.map(([k, v]) => (
                 <div key={k} className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
-                  <dt className="truncate text-base-content/60" title={k}>
+                  <dt className="truncate text-muted" title={k}>
                     {k}
                   </dt>
                   <dd className="break-all">{v}</dd>
@@ -127,12 +127,12 @@ export function WorkloadOverview({ w, data }: { w: MeshWorkload; data: Detail })
       <Card className="overflow-hidden">
         <div className="flex items-baseline justify-between px-4 pt-4">
           <h2 className="text-sm font-medium">Pods</h2>
-          <span className="text-xs text-base-content/55">
+          <span className="text-xs text-muted">
             {data.podsTotal > data.podsShown ? `${data.podsShown} of ${data.podsTotal}` : data.podsTotal}
           </span>
         </div>
         {data.pods.length === 0 ? (
-          <p className="px-4 pb-4 pt-2 text-xs text-base-content/55">No pod of this workload is in the snapshot.</p>
+          <p className="px-4 pb-4 pt-2 text-xs text-muted">No pod of this workload is in the snapshot.</p>
         ) : (
           <table className="table-dense mt-2 w-full text-sm" data-testid="mesh-workload-pods">
             <thead>
@@ -170,14 +170,14 @@ export function WorkloadOverview({ w, data }: { w: MeshWorkload; data: Detail })
       <section className="flex flex-col gap-2" data-testid="mesh-workload-istio-config">
         <div>
           <h2 className="text-sm font-medium">Istio config</h2>
-          <p className="mt-0.5 text-xs text-base-content/55">
+          <p className="mt-0.5 text-xs text-muted">
             Every policy whose selector, namespace or mesh-wide scope reaches this
             workload, and every route or rule that reaches it through one of its
             Services — with what is wrong with each.
           </p>
         </div>
         {w.policies.length === 0 && data.routes.length === 0 ? (
-          <p className="text-xs text-base-content/55">
+          <p className="text-xs text-muted">
             No policy or route names this workload; the mesh default governs it.
           </p>
         ) : (
@@ -267,7 +267,7 @@ export function Item({
 }) {
   return (
     <div>
-      <dt className="text-xs text-base-content/55">{label}</dt>
+      <dt className="text-xs text-muted">{label}</dt>
       <dd
         title={title}
         className={`mt-0.5 ${mono ? "font-mono text-xs" : ""} ${tone === "warning" ? "text-warning" : ""}`}

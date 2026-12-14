@@ -18,7 +18,7 @@ export function Breadcrumbs() {
       {info && (
         <>
           <ChevronRight
-            className="h-3.5 w-3.5 shrink-0 text-base-content/30"
+            className="h-3.5 w-3.5 shrink-0 text-muted"
             aria-hidden
           />
           <span className="truncate text-sm font-semibold text-base-content">

@@ -19,7 +19,7 @@ export function SnapshotNotes({
 }) {
   if (!truncated && !podsTruncated && !missingKinds?.length && !checksSkipped) return null;
   return (
-    <p className="text-xs text-base-content/55">
+    <p className="text-xs text-muted">
       {truncated && "This cluster is larger than one snapshot; the list is cut short. "}
       {/* The pod cut has its own sentence from the hub, which says what was not
           checked as a result; the flag alone is repeated only when it does not. */}

@@ -90,7 +90,7 @@ export function HealthScreen() {
                   : `${data.warnings.length} services declared something the hub could not use`}
               </span>
               {data.warnings.map((w) => (
-                <span key={w} className="text-base-content/70">
+                <span key={w} className="text-muted">
                   {w}
                 </span>
               ))}
@@ -106,7 +106,7 @@ export function HealthScreen() {
             Overall: {data ? statusLabel(data.overall) : "—"}
           </span>
           <span className="text-muted">· {groups.length} groups</span>
-          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70">
+          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted">
             <input
               type="checkbox"
               checked={includeAux}
@@ -121,7 +121,7 @@ export function HealthScreen() {
           {canAdminister && (
             <Link
               href="/settings?tab=groups"
-              className="flex items-center gap-1 text-xs text-base-content/70 hover:text-base-content"
+              className="flex items-center gap-1 text-xs text-muted hover:text-base-content"
               data-testid="manage-groups-link"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />

@@ -20,8 +20,12 @@ async function fixtures(page: Page) {
   });
   await page.route("**/api/v1/infra/pod-connections*", route => route.fulfill({ json: { connections, limit: 200, truncated: false } }));
 }
+// A Select's accessible name is "<label>: <chosen option>" (it must contain its
+// visible text), so the trigger is found by the label prefix.
+const selectTrigger = (page: Page, label: string) =>
+  page.getByRole("button", { name: new RegExp(`^${label}(:|$)`) });
 async function choose(page: Page, label: string, name: string) {
-  await page.getByRole("button", { name: label, exact: true }).click();
+  await selectTrigger(page, label).click();
   await page.getByRole("option", { name, exact: true }).click();
 }
 
@@ -38,7 +42,7 @@ test.describe("Cluster X-Ray", () => {
     await expect(page.getByTestId("xray-canvas")).toBeVisible({ timeout: 15000 });
     await expect(page.locator(".xray-label").filter({ hasText: "seed-node-1" })).toBeVisible();
     await expect(page).toHaveURL(/view=xray/);
-    await page.getByRole("button", { name: "Select Pod to inspect", exact: true }).click();
+    await selectTrigger(page, "Select Pod to inspect").click();
     await page.getByRole("option").filter({ hasText: "seed-checkout-0" }).click();
     await expect(page.getByTestId("xray-inspector")).toContainText("seed-checkout-0");
     await page.reload();

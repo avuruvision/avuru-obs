@@ -99,7 +99,7 @@ export function RatesPanel() {
         </div>
         {/* Both compute rates are needed before money appears anywhere: a total
             built from CPU alone would look complete while omitting memory. */}
-        <p className="border-t border-neutral px-4 py-2 text-xs text-base-content/55">
+        <p className="border-t border-neutral px-4 py-2 text-xs text-muted">
           Cost is shown only when both compute rates are set. Leave them empty
           to report usage without money.
         </p>
@@ -175,7 +175,7 @@ export function RatesPanel() {
             </div>
           ))}
           {!chartModels.length && !models.length && (
-            <p className="p-4 text-xs text-base-content/45">
+            <p className="p-4 text-xs text-muted">
               No prices declared. The AI screens report token counts and say
               that is what they are reporting — there is no bundled price table,
               which would be stale within a month while looking exactly as
@@ -202,7 +202,7 @@ export function RatesPanel() {
               <span className="text-xs text-error">{String(save.error)}</span>
             )}
             {data.updatedBy && (
-              <span className="ml-auto text-xs text-base-content/45">
+              <span className="ml-auto text-xs text-muted">
                 Last edited by {data.updatedBy}
               </span>
             )}
@@ -220,7 +220,7 @@ function ChartRow({ price }: { price: RateModelPrice }) {
     <div className="flex flex-wrap items-center gap-2 p-3 text-sm">
       <span className="font-mono">{price.model}</span>
       <Badge tone="neutral">chart</Badge>
-      <span className="ml-auto tabular-nums text-base-content/60">
+      <span className="ml-auto tabular-nums text-muted">
         {price.inputPer1MTokens ?? 0} in / {price.outputPer1MTokens ?? 0} out
       </span>
     </div>
@@ -244,7 +244,7 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1 text-xs">
-      <span className="text-base-content/60">{label}</span>
+      <span className="text-muted">{label}</span>
       <input
         className="rounded-md border border-neutral bg-base-100 px-2 py-1 text-sm disabled:opacity-60"
         value={value}

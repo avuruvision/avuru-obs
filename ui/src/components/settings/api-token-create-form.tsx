@@ -121,7 +121,7 @@ export function CreateTokenForm() {
                 "h-8 rounded-lg border px-3 text-sm transition-colors",
                 preset === p.value
                   ? "border-primary bg-primary/10 text-primary"
-                  : "border-neutral bg-base-100 text-base-content/70 hover:border-base-content/30",
+                  : "border-neutral bg-base-100 text-muted hover:border-base-content/30",
               )}
             >
               {p.label}
@@ -139,7 +139,7 @@ export function CreateTokenForm() {
                 data-testid="api-token-custom-days"
                 className={cn(inputClass, "h-8 w-24")}
               />
-              <span className="text-sm text-base-content/60">days</span>
+              <span className="text-sm text-muted">days</span>
             </span>
           )}
         </div>
@@ -204,7 +204,7 @@ function RevealPanel({
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="flex items-center justify-between text-xs text-base-content/60">
+        <span className="flex items-center justify-between text-xs text-muted">
           Try it
           <CopyButton value={curl} label="Copy" ariaLabel="Copy example request" />
         </span>

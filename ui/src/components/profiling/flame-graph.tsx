@@ -41,7 +41,7 @@ export function FlameGraph({ root }: { root: FlameNode }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 text-xs text-base-content/55">
+      <div className="flex items-center gap-2 text-xs text-muted">
         <button
           type="button"
           onClick={() => setZoomNode(null)}

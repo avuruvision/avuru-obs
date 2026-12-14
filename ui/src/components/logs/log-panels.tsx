@@ -44,7 +44,7 @@ export function ServicePanels({ time, filters, services, workloads, liveWindowMs
     ...services.map((value) => ({ kind: "service" as const, value, label: value })),
     ...workloads.map((value) => ({ kind: "workload" as const, value, label: value })),
   ];
-  if (subjects.length === 0) return <Card className="p-8 text-center text-sm text-base-content/60">Choose one or more services to open panels</Card>;
+  if (subjects.length === 0) return <Card className="p-8 text-center text-sm text-muted">Choose one or more services to open panels</Card>;
 
   const update = (key: string, patch: PanelLayout) =>
     setLayouts((current) => ({ ...current, [key]: { ...current[key], ...patch } }));
@@ -58,7 +58,7 @@ export function ServicePanels({ time, filters, services, workloads, liveWindowMs
 
   return (
     <div className="flex flex-col gap-3" data-testid="log-panels">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-base-content/60">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
         <span>{subjects.length} {subjects.length === 1 ? "panel" : "panels"}</span>
         <Button variant="ghost" size="sm" onClick={() => setAll(true)} disabled={allCollapsed}>Collapse all</Button>
         <Button variant="ghost" size="sm" onClick={() => setAll(false)} disabled={noneCollapsed}>Expand all</Button>
@@ -107,19 +107,20 @@ function LogPanel({ subject, time, filters, layout, liveWindowMs, onLayout }: {
       className={cn("min-w-0 rounded-xl border border-neutral bg-base-200 p-3", layout.wide && "xl:col-span-2")}
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => onLayout({ collapsed: !collapsed })}
           aria-expanded={!collapsed}
           aria-controls={bodyId}
           aria-label={collapsed ? `Expand ${subject.label}` : `Collapse ${subject.label}`}
-          className="inline-flex min-w-0 items-center gap-1 text-base-content/70 hover:text-base-content"
+          className="min-w-0 justify-start gap-1 px-1.5 max-lg:px-2"
         >
           {collapsed ? <ChevronRight className="h-4 w-4 shrink-0" aria-hidden /> : <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />}
           <span className="truncate font-mono text-sm font-semibold text-base-content">{subject.label}</span>
-        </button>
+        </Button>
         {search.data && (
-          <span className="text-xs text-base-content/55">
+          <span className="text-xs text-muted">
             {loaded} {loaded === 1 ? "line" : "lines"}{search.hasNextPage ? "+" : ""}
           </span>
         )}
@@ -130,27 +131,24 @@ function LogPanel({ subject, time, filters, layout, liveWindowMs, onLayout }: {
           </span>
         )}
         <span className="ml-auto inline-flex items-center gap-1">
-          <button
-            type="button"
+          <Button
+            variant={following ? "primary" : "ghost"}
+            size="sm"
             onClick={() => onLayout({ follow: !layout.follow })}
             aria-pressed={following}
             disabled={liveWindowMs === null}
             title={liveWindowMs === null ? "Following needs a relative time range" : following ? "Stop following" : "Follow the newest lines"}
-            className={cn(
-              "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs disabled:opacity-40",
-              following ? "bg-primary text-primary-content" : "text-base-content/60 hover:bg-base-300 hover:text-base-content",
-            )}
           >
             {following ? <Pause className="h-3.5 w-3.5" aria-hidden /> : <Radio className="h-3.5 w-3.5" aria-hidden />}
             Follow
-          </button>
+          </Button>
           <button
             type="button"
             onClick={() => onLayout({ wide: !layout.wide })}
             aria-pressed={Boolean(layout.wide)}
             aria-label={layout.wide ? `Narrow ${subject.label}` : `Widen ${subject.label}`}
             title={layout.wide ? "Back to half width" : "Span the full width"}
-            className="hidden h-7 w-7 items-center justify-center rounded-md text-base-content/60 hover:bg-base-300 hover:text-base-content xl:inline-flex"
+            className="hidden h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-base-300 hover:text-base-content xl:inline-flex"
           >
             {layout.wide ? <Minimize2 className="h-3.5 w-3.5" aria-hidden /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden />}
           </button>
