@@ -40,14 +40,14 @@ export function ServicesScreen() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-base-content/55">
+        <p className="text-xs text-muted">
           {services.length} services in this window · click a row for its
           traces ·{" "}
           <Link href="/service-map" className="inline-flex items-center gap-1 text-primary hover:underline">
             <MapIcon className="h-3 w-3" aria-hidden /> view as topology
           </Link>
         </p>
-        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70">
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
           <input
             type="checkbox"
             checked={includeAux}

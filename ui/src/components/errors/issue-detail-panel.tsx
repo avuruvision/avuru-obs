@@ -48,7 +48,7 @@ export function IssueDetailPanel({
                 <h2 className="truncate font-semibold">{issue.type}</h2>
                 <IssueStatusBadge issue={issue} />
               </div>
-              <p className="truncate text-sm text-base-content/60">{issue.message}</p>
+              <p className="truncate text-sm text-muted">{issue.message}</p>
             </>
           ) : (
             <h2 className="font-semibold">Issue</h2>

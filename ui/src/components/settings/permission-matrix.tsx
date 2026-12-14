@@ -65,7 +65,7 @@ export function PermissionMatrix({ areas }: { areas: PermissionArea[] }) {
       <CardHeader>
         <CardTitle>What each role can do</CardTitle>
         <div className="flex items-center gap-3">
-          <span className="hidden text-xs text-base-content/45 sm:inline">
+          <span className="hidden text-xs text-muted sm:inline">
             {query ? `${shown} of ${areas.length}` : `${areas.length} areas`}
           </span>
           <div className="relative">
@@ -101,7 +101,7 @@ export function PermissionMatrix({ areas }: { areas: PermissionArea[] }) {
           <tbody>
             {groups.length === 0 && (
               <tr>
-                <td colSpan={4} className="py-6 text-center text-sm text-base-content/45">
+                <td colSpan={4} className="py-6 text-center text-sm text-muted">
                   No area matches “{query}”.
                 </td>
               </tr>
@@ -115,7 +115,7 @@ export function PermissionMatrix({ areas }: { areas: PermissionArea[] }) {
 
       <div className="flex flex-col gap-2 border-t border-neutral px-4 py-3">
         <Legend />
-        <p className="text-xs text-base-content/45">
+        <p className="text-xs text-muted">
           Read and write are granted <strong>per project</strong> — a viewer on
           one project sees nothing of another. Administration is global: it is
           not something an admin grant on a single project confers. Assign roles
@@ -151,7 +151,7 @@ function AreaRow({ a }: { a: PermissionArea }) {
     <tr className="border-b border-neutral/50 last:border-0">
       <td>
         <span className="font-medium">{a.label}</span>{" "}
-        <span className="font-mono text-xs text-base-content/35">/{a.area}</span>
+        <span className="font-mono text-xs text-muted">/{a.area}</span>
       </td>
       {COLUMNS.map((role) => (
         <td key={role} className="text-center" data-testid={`cell-${a.area}-${role}`}>
@@ -175,17 +175,17 @@ function Cell({ access }: { access: Access }) {
   }
   if (access === "read") {
     return (
-      <span className="inline-flex items-center gap-1 text-base-content/70">
+      <span className="inline-flex items-center gap-1 text-muted">
         <Check className="h-3.5 w-3.5" /> Read
       </span>
     );
   }
-  return <Minus className="mx-auto h-3.5 w-3.5 text-base-content/25" aria-label="no access" />;
+  return <Minus className="mx-auto h-3.5 w-3.5 text-muted" aria-label="no access" />;
 }
 
 function Legend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/60">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
       <span className="inline-flex items-center gap-1 text-success">
         <Check className="h-3.5 w-3.5" /> Read &amp; change
       </span>
@@ -193,7 +193,7 @@ function Legend() {
         <Check className="h-3.5 w-3.5" /> Read only
       </span>
       <span className="inline-flex items-center gap-1">
-        <Minus className="h-3.5 w-3.5 text-base-content/25" /> No access
+        <Minus className="h-3.5 w-3.5 text-muted" /> No access
       </span>
     </div>
   );

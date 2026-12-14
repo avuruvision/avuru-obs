@@ -9,16 +9,19 @@ export const buttonVariants = cva(
         primary: "bg-primary text-primary-content hover:opacity-90",
         secondary:
           "border border-neutral bg-base-200 text-base-content hover:bg-base-300",
-        ghost: "text-base-content/70 hover:bg-base-300 hover:text-base-content",
+        ghost: "text-muted hover:bg-base-300 hover:text-base-content",
         danger: "bg-error text-error-content hover:opacity-90",
       },
       size: {
-        sm: "h-7 px-2.5 text-xs",
-        // Same as sm on a desktop pointer; 44 px high below lg, where a finger
-        // is the pointer (WCAG 2.2 target size). Use for row actions.
+        // Every size is 44 px high below lg, where a finger is the pointer
+        // (the product's target-size ruling, past WCAG 2.2's 24 px), and keeps
+        // its compact size on a desktop pointer. Fix a small control here, not
+        // with a class at the call site.
+        sm: "h-7 px-2.5 text-xs max-lg:h-11 max-lg:px-3",
+        // Kept as the explicit name for row actions; same as sm.
         touch: "h-7 px-2.5 text-xs max-lg:h-11 max-lg:px-3",
-        md: "h-9 px-4 text-sm",
-        icon: "h-8 w-8",
+        md: "h-9 px-4 text-sm max-lg:h-11",
+        icon: "h-8 w-8 max-lg:h-11 max-lg:w-11",
       },
     },
     defaultVariants: { variant: "secondary", size: "md" },

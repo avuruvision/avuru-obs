@@ -47,7 +47,7 @@ export function IngestKeysCard() {
       <CardHeader>
         <CardTitle>
           <span className="inline-flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-base-content/60" aria-hidden />
+            <KeyRound className="h-4 w-4 text-muted" aria-hidden />
             Ingest API keys
           </span>
         </CardTitle>
@@ -57,16 +57,16 @@ export function IngestKeysCard() {
       </CardHeader>
 
       <div className="flex flex-col gap-3 border-t border-neutral p-4">
-        <p className="text-xs text-base-content/60">
+        <p className="text-xs text-muted">
           A key authenticates OTLP ingest for this project. In{" "}
           <span className="font-mono">enforce</span> mode the key&apos;s project
           becomes the authoritative tenant, overriding any client-supplied value.
         </p>
 
         {isLoading ? (
-          <p className="text-xs text-base-content/45">Loading keys…</p>
+          <p className="text-xs text-muted">Loading keys…</p>
         ) : keys.length === 0 ? (
-          <p className="text-xs text-base-content/45">
+          <p className="text-xs text-muted">
             No keys yet. Create one below to start authenticating ingest.
           </p>
         ) : (

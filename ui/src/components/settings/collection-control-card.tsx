@@ -223,7 +223,7 @@ export function CollectionControlCard() {
             <li key={key} className="flex items-center justify-between gap-3 px-4 py-2.5">
               <span>
                 <span className="block text-sm font-medium">{label}</span>
-                <span className="block text-xs text-base-content/45">
+                <span className="block text-xs text-muted">
                   {gatedOff ? (
                     <>
                       module off at install time — enable{" "}
@@ -254,7 +254,7 @@ export function CollectionControlCard() {
 
       <div className="flex flex-col gap-2 border-t border-neutral p-4">
         <span className="text-sm font-medium">Excluded namespaces</span>
-        <span className="text-xs text-base-content/45">
+        <span className="text-xs text-muted">
           No signal is collected from these namespaces (all sensors honor the
           same list).
         </span>
@@ -276,7 +276,7 @@ export function CollectionControlCard() {
             </Badge>
           ))}
           {namespaces.length === 0 && (
-            <span className="text-xs text-base-content/45">
+            <span className="text-xs text-muted">
               none — every namespace is collected
             </span>
           )}
@@ -319,7 +319,7 @@ export function CollectionControlCard() {
         >
           {confirmReset ? "Confirm reset" : "Reset to chart defaults"}
         </Button>
-        <span className="text-xs text-base-content/45">
+        <span className="text-xs text-muted">
           applying rolls out the sensor DaemonSet
         </span>
         {save.isError && (

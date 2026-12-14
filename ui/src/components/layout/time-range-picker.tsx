@@ -22,7 +22,7 @@ export function TimeRangePicker() {
           onClick={() => { setPreset(p); setOpen(false); }}
           aria-pressed={!custom && p === preset}
           className={cn(
-            "rounded-md px-2 py-1 text-xs font-medium transition-colors",
+            "rounded-md px-2 py-1 text-xs font-medium transition-colors max-lg:min-h-11 max-lg:px-3",
             !custom && p === preset
               ? "bg-primary/15 text-primary"
               : "text-base-content/75 hover:text-base-content",
@@ -39,7 +39,7 @@ export function TimeRangePicker() {
         aria-label="Custom time range"
         title={custom ? `${custom.from} → ${custom.to} (UTC)` : "Pick an absolute date and time range"}
         className={cn(
-          "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+          "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors max-lg:min-h-11 max-lg:px-3",
           custom ? "bg-primary/15 text-primary" : "text-base-content/75 hover:text-base-content",
         )}
       >
@@ -129,17 +129,17 @@ function CustomRangeForm({
       className="absolute right-0 top-full z-30 mt-1 flex w-72 flex-col gap-2 rounded-lg border border-neutral bg-base-200 p-3 text-xs [box-shadow:var(--shadow-card)]"
     >
       <label className="flex flex-col gap-1">
-        <span className="text-base-content/70">From</span>
-        <input type="datetime-local" value={start} max={end} step={60} required onChange={(e) => setStart(e.target.value)} aria-label="Range start" className="h-8 rounded-md border border-neutral bg-base-100 px-2 text-sm" />
+        <span className="text-muted">From</span>
+        <input type="datetime-local" value={start} max={end} step={60} required onChange={(e) => setStart(e.target.value)} aria-label="Range start" className="h-8 rounded-md border border-neutral bg-base-100 px-2 text-sm max-lg:h-11" />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-base-content/70">To</span>
-        <input type="datetime-local" value={end} min={start} step={60} required onChange={(e) => setEnd(e.target.value)} aria-label="Range end" className="h-8 rounded-md border border-neutral bg-base-100 px-2 text-sm" />
+        <span className="text-muted">To</span>
+        <input type="datetime-local" value={end} min={start} step={60} required onChange={(e) => setEnd(e.target.value)} aria-label="Range end" className="h-8 rounded-md border border-neutral bg-base-100 px-2 text-sm max-lg:h-11" />
       </label>
       {error && <p role="alert" className="text-error">{error}</p>}
       <div className="flex items-center justify-between">
-        <span className="text-base-content/55">Local time</span>
-        <button type="submit" className="rounded-md bg-primary px-3 py-1 font-medium text-primary-content hover:opacity-90">Apply</button>
+        <span className="text-muted">Local time</span>
+        <button type="submit" className="rounded-md bg-primary px-3 py-1 font-medium text-primary-content hover:opacity-90 max-lg:min-h-11 max-lg:px-4">Apply</button>
       </div>
     </form>
   );

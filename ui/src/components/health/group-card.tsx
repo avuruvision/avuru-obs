@@ -52,7 +52,7 @@ export function GroupCard({
                 </span>
               )}
             </div>
-            <p className="truncate text-xs text-base-content/55">{group.reason}</p>
+            <p className="truncate text-xs text-muted">{group.reason}</p>
           </div>
         </div>
         <Badge tone={statusTone(group.status)}>{statusLabel(group.status)}</Badge>
@@ -69,7 +69,7 @@ export function GroupCard({
         ))}
       </div>
 
-      <div className="flex items-center gap-3 text-xs text-base-content/60">
+      <div className="flex items-center gap-3 text-xs text-muted">
         {COUNT_ORDER.filter((c) => (group.counts?.[c.key] ?? 0) > 0).map((c) => (
           <span key={c.key} className={c.cls}>
             {c.symbol} {group.counts[c.key]}

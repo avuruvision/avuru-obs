@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Columns2, FilterX, Rows3, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { MultiCombobox, type MultiComboboxOption } from "@/components/ui/multi-combobox";
 import { Select } from "@/components/ui/select";
 import { TagChips } from "@/components/filters/tag-chips";
@@ -95,7 +96,7 @@ export function LogsScreen({ context = "signals" }: { context?: "signals" | "mes
             onKeyDown={(event) => {
               if (event.key === "Enter") setMany({ [keys.q]: event.currentTarget.value || undefined });
             }}
-            className="h-9 w-64 bg-transparent text-sm outline-none placeholder:text-base-content/40"
+            className="h-9 w-64 bg-transparent max-lg:h-11 text-sm outline-none placeholder:text-base-content/40"
           />
         </div>
         <MultiCombobox
@@ -108,7 +109,7 @@ export function LogsScreen({ context = "signals" }: { context?: "signals" | "mes
           className="w-80"
         />
         <Select ariaLabel="Minimum severity" className="w-44" value={filters.severity ?? ""} onChange={(value) => setMany({ [keys.severity]: value || undefined })} options={SEVERITY_OPTIONS} />
-        <div className="inline-flex h-9 rounded-lg border border-neutral bg-base-200 p-1" aria-label="Log display">
+        <div className="inline-flex h-9 rounded-lg border border-neutral bg-base-200 p-1 max-lg:h-auto" aria-label="Log display">
           <DisplayButton active={display === "merged"} label="Merged stream" onClick={() => setMany({ display: undefined })}><Rows3 className="h-3.5 w-3.5" aria-hidden /></DisplayButton>
           <DisplayButton active={display === "panels"} label="Service panels" onClick={() => setMany({ display: "panels" })}><Columns2 className="h-3.5 w-3.5" aria-hidden /></DisplayButton>
         </div>
@@ -120,14 +121,13 @@ export function LogsScreen({ context = "signals" }: { context?: "signals" | "mes
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="text-xs font-medium text-base-content/60">Sources</span>
+        <span className="text-xs font-medium text-muted">Sources</span>
         {SOURCE_OPTIONS.map((source) => {
           const checked = enabledSources.includes(source.value);
           return (
-            <label key={source.value} className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/75">
-              <input type="checkbox" checked={checked} disabled={checked && enabledSources.length === 1} onChange={() => toggleSource(source.value)} className="accent-primary" />
+            <Checkbox key={source.value} className="text-xs text-base-content/75" checked={checked} disabled={checked && enabledSources.length === 1} onChange={() => toggleSource(source.value)}>
               {source.label}
-            </label>
+            </Checkbox>
           );
         })}
         <TagChips value={filters.tags} onChange={(next) => setMany({ [keys.tags]: next })} />
@@ -140,7 +140,7 @@ export function LogsScreen({ context = "signals" }: { context?: "signals" | "mes
 
 function DisplayButton({ active, label, onClick, children }: { active: boolean; label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} aria-pressed={active} onClick={onClick} className={cn("inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs", active ? "bg-primary text-primary-content" : "text-base-content/60 hover:text-base-content")}>
+    <button type="button" aria-label={label} aria-pressed={active} onClick={onClick} className={cn("inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs max-lg:h-11 max-lg:px-3", active ? "bg-primary text-primary-content" : "text-muted hover:text-base-content")}>
       {children}{label}
     </button>
   );

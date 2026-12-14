@@ -193,7 +193,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 600;
-  color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+  color: var(--color-base-content-muted);
 }
 .table-dense td,
 .table-dense th {

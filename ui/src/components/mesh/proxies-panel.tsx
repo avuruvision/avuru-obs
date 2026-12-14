@@ -89,7 +89,7 @@ export function ProxiesPanel({ proxies: list }: { proxies: MeshProxy[] }) {
       </div>
       <ProxiesTable proxies={visible} onSelect={(name) => setMany({ proxy: name })} />
       {visible.length === 0 && (
-        <p className="px-4 py-3 text-xs text-base-content/55">
+        <p className="px-4 py-3 text-xs text-muted">
           No proxy matches those filters.
         </p>
       )}

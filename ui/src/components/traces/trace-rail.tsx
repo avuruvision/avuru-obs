@@ -45,7 +45,7 @@ export function TraceRail({
         <button
           aria-label="Expand trace list"
           onClick={() => setCollapsed(false)}
-          className="text-base-content/60 hover:text-base-content"
+          className="text-muted hover:text-base-content"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
@@ -59,7 +59,7 @@ export function TraceRail({
   return (
     <div className="flex w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-neutral bg-base-200">
       <div className="flex items-center justify-between border-b border-neutral px-3 py-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-base-content/60">
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted">
           Traces · {traces.length}
         </span>
         <button
@@ -74,7 +74,7 @@ export function TraceRail({
         {isLoading ? (
           <CenteredSpinner />
         ) : traces.length === 0 ? (
-          <p className="p-4 text-center text-xs text-base-content/60">No traces.</p>
+          <p className="p-4 text-center text-xs text-muted">No traces.</p>
         ) : (
           traces.map((t) => {
             const isSel = t.traceId === selectedTraceId;

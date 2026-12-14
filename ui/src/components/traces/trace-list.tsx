@@ -56,7 +56,7 @@ export function TraceList({
   if (isLoading) return <CenteredSpinner />;
   if (!traces.length) {
     return (
-      <Card className="p-8 text-center text-sm text-base-content/60">
+      <Card className="p-8 text-center text-sm text-muted">
         No traces match these filters in this window.
       </Card>
     );
@@ -90,7 +90,7 @@ export function TraceList({
         {t.errorCount > 0 ? (
           <Badge tone="error">{t.errorCount}</Badge>
         ) : (
-          <span className="text-base-content/40">—</span>
+          <span className="text-muted">—</span>
         )}
       </td>
       {/* Server-side 4xx. Its own column for the same reason it is its own
@@ -100,7 +100,7 @@ export function TraceList({
         {(t.refusedCount ?? 0) > 0 ? (
           <Badge tone="warning">{t.refusedCount}</Badge>
         ) : (
-          <span className="text-base-content/40">—</span>
+          <span className="text-muted">—</span>
         )}
       </td>
     </tr>

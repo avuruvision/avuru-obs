@@ -110,7 +110,7 @@ export function TraceTree({
               onClick={() =>
                 setExpandedStubs((prev) => new Set(prev).add(n.key))
               }
-              className="absolute rounded-lg border border-dashed border-neutral bg-base-100/60 px-2 text-xs text-base-content/60 hover:border-base-content/40 hover:text-base-content"
+              className="absolute rounded-lg border border-dashed border-neutral bg-base-100/60 px-2 text-xs text-muted hover:border-base-content/40 hover:text-base-content"
               style={{ left: n.x, top: n.y, width: CARD_W, height: CARD_H }}
               title={`${n.count} more ${n.operation} — click to expand`}
             >
@@ -138,7 +138,7 @@ export function TraceTree({
       </div>
 
       {trace.spans.length > LARGE_TRACE && (
-        <div className="absolute left-2 top-2 rounded-md bg-base-100/90 px-2 py-1 text-[10px] text-base-content/60">
+        <div className="absolute left-2 top-2 rounded-md bg-base-100/90 px-2 py-1 text-[10px] text-muted">
           large trace — subtrees collapsed
         </div>
       )}
@@ -197,7 +197,7 @@ function SpanCard({
                 onToggle();
               }
             }}
-            className="ml-auto shrink-0 rounded bg-base-300 px-1 font-mono text-[10px] text-base-content/60 hover:text-base-content"
+            className="ml-auto shrink-0 rounded bg-base-300 px-1 font-mono text-[10px] text-muted hover:text-base-content"
           >
             {node.collapsed ? `+${node.hiddenDescendants}` : "−"}
           </span>
@@ -209,8 +209,8 @@ function SpanCard({
           style={{ backgroundColor: serviceColor(span.service) }}
           aria-hidden
         />
-        <span className="min-w-0 truncate text-base-content/60">{span.service}</span>
-        <span className="ml-auto shrink-0 font-mono tabular-nums text-base-content/70">
+        <span className="min-w-0 truncate text-muted">{span.service}</span>
+        <span className="ml-auto shrink-0 font-mono tabular-nums text-muted">
           {formatMs(span.durationMs)}
         </span>
       </span>

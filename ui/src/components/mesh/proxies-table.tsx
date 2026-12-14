@@ -73,7 +73,7 @@ export function ProxiesTable({
   return (
     <div className="overflow-x-auto">
       <table data-testid="mesh-proxies" className="table-dense w-full text-sm">
-        <thead className="text-xs text-base-content/55">
+        <thead className="text-xs text-muted">
           <tr className="border-b border-neutral text-left">
             <SortableTh col={NAME} sort={sort} />
             <SortableTh col={NAMESPACE} sort={sort} />
@@ -137,7 +137,7 @@ function ProxyRow({
           {proxy.name}
         </button>
       </td>
-      <td className="text-base-content/70">{proxy.namespace ?? "—"}</td>
+      <td className="text-muted">{proxy.namespace ?? "—"}</td>
       <td>
         {proxy.role ? (
           <Badge tone={proxy.role === "control-plane" ? "primary" : "neutral"}>
@@ -146,7 +146,7 @@ function ProxyRow({
         ) : (
           // Nothing named it and the mesh labelled nothing on it. Saying so is
           // more useful than a role invented to fill the cell.
-          <span className="text-base-content/40" title="No role could be established for this proxy">
+          <span className="text-muted" title="No role could be established for this proxy">
             —
           </span>
         )}
@@ -183,7 +183,7 @@ function ProxyRow({
 function MtlsCell({ proxy }: { proxy: MeshProxy }) {
   if (proxy.mtlsShare === undefined) {
     return (
-      <td className="text-right tabular-nums text-base-content/40" title="Not reported by the data-plane scrape">
+      <td className="text-right tabular-nums text-muted" title="Not reported by the data-plane scrape">
         —
       </td>
     );

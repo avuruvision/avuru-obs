@@ -60,7 +60,7 @@ export function ChannelsPanel() {
         )}
       </CardHeader>
       {channels.length === 0 && !adding ? (
-        <p className="px-4 pb-4 text-sm text-base-content/55">
+        <p className="px-4 pb-4 text-sm text-muted">
           No channels yet. Add a webhook receiver so alert rules can deliver —
           rules reference channels by name (e.g. <span className="font-mono">p1</span>).
         </p>
@@ -104,7 +104,7 @@ export function ChannelsPanel() {
                   )}
                 </span>
               </div>
-              <span className="truncate text-xs text-base-content/55">{c.url}</span>
+              <span className="truncate text-xs text-muted">{c.url}</span>
               {c.source === "config" && (
                 <span className="text-xs text-muted">edited in config (ConfigMap)</span>
               )}

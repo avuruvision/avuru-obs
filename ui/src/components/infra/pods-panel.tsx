@@ -37,7 +37,7 @@ export function PodsPanel({
 
   if (!pods.length) {
     return (
-      <Card className="p-6 text-center text-sm text-base-content/60">
+      <Card className="p-6 text-center text-sm text-muted">
         {filtered
           ? "No pods match this filter."
           : `No pod metrics ${node ? `for ${node} ` : ""}in this window.`}
@@ -66,7 +66,7 @@ export function PodsPanel({
               >
                 <td className="max-w-64 truncate font-mono text-xs">{p.name}</td>
                 <td className="text-xs">{p.namespace}</td>
-                <td className="text-xs">{p.workload ?? <span className="text-base-content/40">—</span>}</td>
+                <td className="text-xs">{p.workload ?? <span className="text-muted">—</span>}</td>
                 {!node && <td className="text-xs">{p.node}</td>}
                 <td className="text-right font-mono text-xs">{p.cpuUsageCores.toFixed(3)}</td>
                 <td className="text-right font-mono text-xs">{formatBytes(p.memoryUsageBytes)}</td>

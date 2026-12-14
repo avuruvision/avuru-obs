@@ -20,7 +20,6 @@ export function AIScreen() {
   return (
     <div className="flex flex-col gap-5">
       <Tabs<Tab>
-        className="[&_[role=tab]]:min-h-11"
         items={[
           { value: "usage", label: "Usage" },
           { value: "workloads", label: "Workloads" },

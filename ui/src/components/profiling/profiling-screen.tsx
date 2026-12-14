@@ -54,7 +54,7 @@ export function ProfilingScreen() {
             label: `${s.name} (${s.samples.toLocaleString()} samples)`,
           }))}
         />
-        <p className="text-xs text-base-content/55">
+        <p className="text-xs text-muted">
           CPU stacks aggregated over the selected window · widths are sample
           shares, not time.
         </p>
@@ -64,7 +64,7 @@ export function ProfilingScreen() {
       ) : flame.data && flame.data.root.value > 0 ? (
         <FlameGraph root={flame.data.root} />
       ) : (
-        <p className="text-sm text-base-content/60">
+        <p className="text-sm text-muted">
           No samples for {service} in this window.
         </p>
       )}

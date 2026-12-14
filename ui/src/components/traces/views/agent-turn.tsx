@@ -128,7 +128,7 @@ export function AgentTurnView({
 
   if (!turn) {
     return (
-      <div className="rounded-lg border border-neutral bg-base-200 p-8 text-center text-sm text-base-content/55">
+      <div className="rounded-lg border border-neutral bg-base-200 p-8 text-center text-sm text-muted">
         No agent turn in this trace. A turn is a span carrying{" "}
         <code className="font-mono text-xs">
           gen_ai.operation.name=invoke_agent
@@ -147,7 +147,7 @@ export function AgentTurnView({
     <div className="space-y-2">
       {roots.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-base-content/55">Turn:</span>
+          <span className="text-muted">Turn:</span>
           {roots.map((r, i) => (
             <Button
               key={r.spanId}
@@ -265,7 +265,7 @@ export function AgentTurnView({
           </Button>
         </div>
 
-        <div className="absolute left-2 top-2 max-w-[26rem] rounded-md bg-base-100/90 px-2 py-1 text-[10px] leading-relaxed text-base-content/60">
+        <div className="absolute left-2 top-2 max-w-[26rem] rounded-md bg-base-100/90 px-2 py-1 text-[10px] leading-relaxed text-muted">
           Bar = time spent in the call itself · a tool hit twice is one node
           with a count
         </div>
@@ -312,12 +312,12 @@ function TurnCard({
         />
         <span className="truncate font-mono text-xs">{node.label}</span>
         {node.calls > 1 && (
-          <span className="ml-auto shrink-0 rounded bg-base-300 px-1 font-mono text-[10px] text-base-content/70">
+          <span className="ml-auto shrink-0 rounded bg-base-300 px-1 font-mono text-[10px] text-muted">
             {node.calls}x
           </span>
         )}
       </div>
-      <div className="flex items-center gap-1.5 text-[10px] text-base-content/55">
+      <div className="flex items-center gap-1.5 text-[10px] text-muted">
         <span className="tabular-nums">{formatMs(node.selfMs)}</span>
         {bad && <span className="text-error">{node.errorCount} failed</span>}
       </div>

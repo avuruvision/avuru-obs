@@ -94,9 +94,9 @@ function WorkloadRow({ w }: { w: AIWorkload }) {
     <tr className="border-b border-neutral/50 last:border-0">
       <td className="min-w-32 break-words font-medium">{w.name}</td>
       <td>{w.kind}</td>
-      <td className="text-base-content/70">{w.owner || "—"}</td>
-      <td className="text-base-content/70 max-lg:hidden">{w.environment || "—"}</td>
-      <td className="text-right text-base-content/60 max-lg:hidden">{new Date(w.createdAt).toLocaleDateString()}</td>
+      <td className="text-muted">{w.owner || "—"}</td>
+      <td className="text-muted max-lg:hidden">{w.environment || "—"}</td>
+      <td className="text-right text-muted max-lg:hidden">{new Date(w.createdAt).toLocaleDateString()}</td>
       <td className="text-right">
         {confirm ? (
           <span className="inline-flex gap-2">

@@ -103,7 +103,7 @@ export function UsersPanel() {
       )}
 
       {!loadError && users.length === 0 && !adding ? (
-        <p className="px-4 pb-4 text-sm text-base-content/55">
+        <p className="px-4 pb-4 text-sm text-muted">
           No users yet. Add one to grant access to this workspace.
         </p>
       ) : users.length > 0 ? (
@@ -181,13 +181,13 @@ function UserRow({ u, onChanged }: { u: AdminUser; onChanged: () => void }) {
       <tr data-testid={`user-row-${u.email}`}>
         <td className="px-4 py-2.5 font-mono">{u.email}</td>
         <td className="px-4 py-2.5">{u.name || "—"}</td>
-        <td className="px-4 py-2.5 text-base-content/70">{grantsLabel(u.grants)}</td>
+        <td className="px-4 py-2.5 text-muted">{grantsLabel(u.grants)}</td>
         <td className="px-4 py-2.5">
-          <span className={u.disabled ? "text-base-content/45" : "text-success"}>
+          <span className={u.disabled ? "text-muted" : "text-success"}>
             {u.disabled ? "disabled" : "active"}
           </span>
           {u.origin === "oidc" && (
-            <span className="ml-1.5 text-xs text-base-content/45">· SSO</span>
+            <span className="ml-1.5 text-xs text-muted">· SSO</span>
           )}
         </td>
         <td className="px-4 py-2.5 text-right">
@@ -301,7 +301,7 @@ function EditUserForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <label className="flex max-w-sm flex-col gap-1 text-xs text-base-content/60">
+      <label className="flex max-w-sm flex-col gap-1 text-xs text-muted">
         Name
         <input
           className={inputClass}
@@ -312,9 +312,9 @@ function EditUserForm({
       </label>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs text-base-content/60">Grants</span>
+        <span className="text-xs text-muted">Grants</span>
         {grants.length === 0 && (
-          <p className="text-xs text-base-content/45">
+          <p className="text-xs text-muted">
             No grants — this user can sign in but sees nothing.
           </p>
         )}
@@ -399,7 +399,7 @@ function ResetPasswordForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
-      <label className="flex max-w-sm flex-col gap-1 text-xs text-base-content/60">
+      <label className="flex max-w-sm flex-col gap-1 text-xs text-muted">
         New password for <span className="font-mono">{email}</span>
         <input
           className={inputClass}
@@ -512,7 +512,7 @@ function AddUserForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 border-t border-neutral px-4 py-3">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Email
           <input
             className={inputClass}
@@ -524,7 +524,7 @@ function AddUserForm({
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Name
           <input
             className={inputClass}
@@ -533,7 +533,7 @@ function AddUserForm({
             placeholder="Jane Doe"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Password
           <input
             className={inputClass}
@@ -545,7 +545,7 @@ function AddUserForm({
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Project scope
           <input
             className={inputClass}
@@ -554,7 +554,7 @@ function AddUserForm({
             placeholder="* or project (blank = no grant)"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Role
           <select
             className={inputClass}

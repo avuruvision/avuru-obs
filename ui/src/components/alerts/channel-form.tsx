@@ -43,7 +43,7 @@ export function ChannelForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 border-t border-neutral px-4 py-3">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Name
           <input
             className={inputClass}
@@ -54,7 +54,7 @@ export function ChannelForm({
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Webhook URL
           <input
             className={inputClass}
@@ -65,7 +65,7 @@ export function ChannelForm({
           />
         </label>
       </div>
-      <label className="flex flex-col gap-1 text-xs text-base-content/60">
+      <label className="flex flex-col gap-1 text-xs text-muted">
         Signing secret{" "}
         {initial?.hasAuth && <span className="text-muted">(leave blank to keep the current one)</span>}
         <input

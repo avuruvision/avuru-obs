@@ -81,7 +81,7 @@ export function OIDCMappingForm({
       data-testid="oidc-mapping-form"
     >
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Identity-provider group
           <input
             className={inputClass}
@@ -93,7 +93,7 @@ export function OIDCMappingForm({
             data-testid="oidc-mapping-group"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-base-content/60">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Role
           <Select
             value={role}
@@ -104,7 +104,7 @@ export function OIDCMappingForm({
           />
         </label>
       </div>
-      <label className="flex flex-col gap-1 text-xs text-base-content/60">
+      <label className="flex flex-col gap-1 text-xs text-muted">
         Projects <span className="text-muted">(one per line — * means every project)</span>
         <textarea
           className={areaClass}

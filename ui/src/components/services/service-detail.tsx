@@ -108,12 +108,12 @@ export function ServiceDetail({ service }: { service: string }) {
             </Badge>
           )}
           {stats.namespace && (
-            <span className="rounded bg-base-300 px-1.5 py-0.5 text-[11px] text-base-content/60">
+            <span className="rounded bg-base-300 px-1.5 py-0.5 text-[11px] text-muted">
               {stats.namespace}
             </span>
           )}
           {stats.role && (
-            <span className="rounded bg-base-300 px-1.5 py-0.5 text-[11px] text-base-content/60">
+            <span className="rounded bg-base-300 px-1.5 py-0.5 text-[11px] text-muted">
               {stats.role}
             </span>
           )}
@@ -127,7 +127,7 @@ export function ServiceDetail({ service }: { service: string }) {
       </div>
 
       {status?.reason && (
-        <p className="text-xs text-base-content/60">{status.reason}</p>
+        <p className="text-xs text-muted">{status.reason}</p>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -170,7 +170,7 @@ export function ServiceDetail({ service }: { service: string }) {
             {red.isLoading ? (
               <CenteredSpinner />
             ) : points.length === 0 ? (
-              <p className="text-xs text-base-content/45">
+              <p className="text-xs text-muted">
                 No RED series for this window.
               </p>
             ) : (

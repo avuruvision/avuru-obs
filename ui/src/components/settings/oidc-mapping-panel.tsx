@@ -100,7 +100,7 @@ export function OIDCMappingPanel() {
           </Button>
         )}
       </CardHeader>
-      <p className="px-4 pb-2 text-xs text-base-content/55">
+      <p className="px-4 pb-2 text-xs text-muted">
         Maps an identity-provider group to a role on one or more projects, on
         top of the chart&apos;s <span className="font-mono">auth.oidc.mapping</span> values.
         A change here applies to that group&apos;s next sign-in or token
@@ -110,7 +110,7 @@ export function OIDCMappingPanel() {
       </p>
 
       {rules.length === 0 && !adding ? (
-        <p className="px-4 pb-4 text-sm text-base-content/55" data-testid="oidc-mapping-empty">
+        <p className="px-4 pb-4 text-sm text-muted" data-testid="oidc-mapping-empty">
           No group rules yet. Everyone signing in through SSO falls back to
           the chart&apos;s default role until you add one.
         </p>
@@ -161,7 +161,7 @@ export function OIDCMappingPanel() {
             >
               {confirmReset ? "Confirm reset" : "Reset to chart defaults"}
             </Button>
-            <span className="text-xs text-base-content/45">
+            <span className="text-xs text-muted">
               deletes every rule authored here; the chart&apos;s own rules are
               unaffected
             </span>
@@ -240,11 +240,11 @@ function OIDCMappingRow({
       </div>
 
       {r.invalid ? (
-        <span className="truncate text-xs text-base-content/55">
+        <span className="truncate text-xs text-muted">
           saved with role “{r.invalidRole}”
         </span>
       ) : (
-        <span className="truncate text-xs text-base-content/55">
+        <span className="truncate text-xs text-muted">
           {describeProjects(r.projects)}
         </span>
       )}

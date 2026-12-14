@@ -62,7 +62,7 @@ export function SecurityTable({
   return (
     <div className="overflow-x-auto">
       <table data-testid="mesh-security-table" className="table-dense w-full text-sm">
-        <thead className="text-xs text-base-content/55">
+        <thead className="text-xs text-muted">
           <tr className="border-b border-neutral text-left">
             <SortableTh col={NAMESPACE} sort={sort} />
             <SortableTh col={NAME} sort={sort} />
@@ -79,7 +79,7 @@ export function SecurityTable({
             return (
               <Fragment key={key}>
                 <tr className="border-b border-neutral/50 last:border-0">
-                  <td className="text-base-content/70">{r.namespace}</td>
+                  <td className="text-muted">{r.namespace}</td>
                   <td className="font-medium">
                     {/* The same page the map opens, when the workload has a
                         traced service behind it. A proxy-only row has none. */}
@@ -117,7 +117,7 @@ export function SecurityTable({
                         {r.callers} plaintext {r.callers === 1 ? "caller" : "callers"}
                       </button>
                     ) : (
-                      <span className="text-base-content/40">—</span>
+                      <span className="text-muted">—</span>
                     )}
                   </td>
                 </tr>
@@ -130,7 +130,7 @@ export function SecurityTable({
                             <span className="font-mono">
                               {c.namespace}/{c.name}
                             </span>
-                            <span className="tabular-nums text-base-content/55">
+                            <span className="tabular-nums text-muted">
                               {c.units.toLocaleString()} in the clear
                             </span>
                           </li>
@@ -153,7 +153,7 @@ export function SecurityTable({
 function ShareCell({ share }: { share?: number }) {
   if (share === undefined) {
     return (
-      <span className="text-base-content/40" title="not measured in this window">
+      <span className="text-muted" title="not measured in this window">
         —
       </span>
     );
@@ -175,13 +175,13 @@ function ShareCell({ share }: { share?: number }) {
 function DeclaredCell({ row }: { row: MeshWorkloadPosture }) {
   if (!row.declaredMode) {
     return (
-      <td className="text-base-content/40" title="No policy selects this workload; the mesh default governs">
+      <td className="text-muted" title="No policy selects this workload; the mesh default governs">
         default
       </td>
     );
   }
   return (
-    <td className={row.declaredMode === "DISABLE" ? "text-warning" : "text-base-content/70"}>
+    <td className={row.declaredMode === "DISABLE" ? "text-warning" : "text-muted"}>
       {row.declaredMode}
       {row.declaredScope && (
         <span className="ml-1 text-xs text-muted">{row.declaredScope}</span>

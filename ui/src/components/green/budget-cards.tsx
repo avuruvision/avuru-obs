@@ -50,7 +50,7 @@ function BudgetCard({ budget }: { budget: GreenBudget }) {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold">{budget.name}</h3>
-          <p className="truncate text-xs text-base-content/55">group: {budget.group}</p>
+          <p className="truncate text-xs text-muted">group: {budget.group}</p>
         </div>
         <Badge tone={s.tone}>{s.label}</Badge>
       </div>
@@ -81,16 +81,16 @@ function BudgetCard({ budget }: { budget: GreenBudget }) {
         lineClass={s.line}
       />
 
-      <p className="text-xs text-base-content/60">
+      <p className="text-xs text-muted">
         Projected month-end:{" "}
         <span className={cn("font-mono", s.line)}>{formatKgCo2e(budget.projectedKgCO2e)}</span>
         {budget.monthlyKgCO2e > 0 && (
-          <span className="text-base-content/45"> · {formatPercent(projectedPct)} of budget</span>
+          <span className="text-muted"> · {formatPercent(projectedPct)} of budget</span>
         )}
       </p>
 
       {budget.notifications !== "ok" && (
-        <p className="border-t border-neutral/50 pt-2 text-[11px] text-base-content/45">
+        <p className="border-t border-neutral/50 pt-2 text-[11px] text-muted">
           {SILENT[budget.notifications]}
         </p>
       )}
@@ -116,7 +116,7 @@ function BurnDown({
 
   if (points.length < 2) {
     return (
-      <div className="flex h-14 items-center justify-center rounded bg-base-300/40 text-[11px] text-base-content/35">
+      <div className="flex h-14 items-center justify-center rounded bg-base-300/40 text-[11px] text-muted">
         not enough data yet
       </div>
     );
@@ -148,7 +148,7 @@ function BurnDown({
           stroke="currentColor"
           strokeWidth="1"
           strokeDasharray="3 3"
-          className="text-base-content/40"
+          className="text-muted"
           vectorEffect="non-scaling-stroke"
         />
       )}

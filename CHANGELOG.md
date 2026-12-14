@@ -104,6 +104,17 @@ When a release is cut, that block is renamed to the version with its date.
   appears once you are deep in. The line count in the panel's header says how
   much is loaded and whether there is more.
 
+### Fixed
+
+- **Secondary text is readable, and controls are big enough for a finger.**
+  Muted text (table headers, helper lines, counts, empty values) was drawn at
+  3.2 to 3.6:1 against its background and now uses the theme's muted colour, at
+  5.2:1 or better in both themes. Below the `lg` breakpoint, buttons, tabs,
+  the time-range presets, the log panel controls, source checkboxes, service
+  chips and the navigation links are at least 44 px high; desktop keeps its
+  compact sizes. The project switcher and the severity picker now carry their
+  visible text in their accessible name, which voice control needs.
+
 ### Security
 
 - **The demo and anonymous identities can no longer create a personal API

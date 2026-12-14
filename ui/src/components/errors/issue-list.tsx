@@ -45,9 +45,9 @@ export function IssueList({
                 </div>
                 <div className="truncate text-xs text-muted">{issue.message}</div>
               </td>
-              <td className="px-3 py-2 text-base-content/70">{issue.service}</td>
+              <td className="px-3 py-2 text-muted">{issue.service}</td>
               <td className="px-3 py-2 text-right tabular-nums">{issue.count.toLocaleString()}</td>
-              <td className="px-3 py-2 text-right text-xs text-base-content/60">
+              <td className="px-3 py-2 text-right text-xs text-muted">
                 {formatAgo(issue.lastSeen)}
               </td>
               <td className="px-3 py-2">

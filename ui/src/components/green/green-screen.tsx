@@ -144,7 +144,7 @@ function FactorsLine({ factors }: { factors: GreenFactors }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral px-4 py-2.5 text-xs">
       {FACTOR_ITEMS(factors).map((item) => (
-        <span key={item.label} className="text-base-content/55">
+        <span key={item.label} className="text-muted">
           {item.label}: <span className="font-mono text-base-content/80">{item.value}</span>
         </span>
       ))}
@@ -163,7 +163,7 @@ function MethodologyDetails({ factors, totals }: { factors: GreenFactors; totals
       </summary>
       <div className="absolute right-0 z-20 mt-2 w-80 rounded-lg border border-neutral bg-base-100 p-3 text-xs leading-relaxed [box-shadow:var(--shadow-card-hover)]">
         <p className="mb-2 font-mono text-base-content/80">gCO2e = Wh × intensity/1000 × PUE</p>
-        <dl className="flex flex-col gap-1 text-base-content/60">
+        <dl className="flex flex-col gap-1 text-muted">
           <Row k="Grid intensity" v={`${factors.gridIntensity} gCO2e/kWh`} />
           <Row k="Factor source" v={factors.intensitySource} />
           <Row k="PUE" v={factors.pue.toFixed(2)} />

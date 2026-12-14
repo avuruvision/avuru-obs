@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Sidebar } from "./sidebar";
 
 const NavigationContext = createContext<() => void>(() => {});
@@ -9,10 +10,10 @@ const NavigationContext = createContext<() => void>(() => {});
 export function MobileNavigationButton() {
   const open = useContext(NavigationContext);
   return (
-    <button type="button" onClick={open} aria-label="Open navigation"
-      className="rounded-md border border-neutral p-2 md:hidden">
+    <Button type="button" variant="secondary" size="icon" onClick={open} aria-label="Open navigation"
+      className="md:hidden">
       <Menu className="h-4 w-4" aria-hidden />
-    </button>
+    </Button>
   );
 }
 
@@ -26,10 +27,10 @@ function MobileNavigation({ onClose }: { onClose: () => void }) {
   return (
     <dialog ref={ref} aria-label="Navigation" onClose={onClose}
       className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-64 max-w-[90vw] border-r border-neutral bg-base-200 p-0 text-base-content backdrop:bg-black/40">
-      <button type="button" aria-label="Close navigation" onClick={onClose}
-        className="absolute right-2 top-4 z-10 rounded-md bg-base-200 p-2">
+      <Button type="button" variant="ghost" size="icon" aria-label="Close navigation" onClick={onClose}
+        className="absolute right-2 top-3 z-10 bg-base-200">
         <X className="h-4 w-4" aria-hidden />
-      </button>
+      </Button>
       <div onClick={(event) => {
         if ((event.target as Element).closest("a[href]")) onClose();
       }}>

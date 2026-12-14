@@ -50,9 +50,9 @@ const MAX_ZONE_PAIRS = 6;
 function StatTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <Card className="flex flex-col gap-0.5 p-3">
-      <span className="text-xs text-base-content/45">{label}</span>
+      <span className="text-xs text-muted">{label}</span>
       <span className="text-xl font-semibold tabular-nums">{value}</span>
-      {sub && <span className="text-xs text-base-content/45">{sub}</span>}
+      {sub && <span className="text-xs text-muted">{sub}</span>}
     </Card>
   );
 }
@@ -116,7 +116,7 @@ export function CapacityBand({
     <section className="flex flex-col gap-2" data-testid="dashboard-capacity">
       <div className="flex items-center gap-2 border-b border-neutral pb-1.5">
         <h2 className="text-sm font-semibold">Kubernetes capacity</h2>
-        <span className="text-xs text-base-content/45">
+        <span className="text-xs text-muted">
           from the node and pod metrics the sensor collects
         </span>
         <Link href="/nodes" className="ml-auto text-xs text-primary hover:underline">
@@ -140,10 +140,10 @@ export function CapacityBand({
       {shown.length > 0 && (
         <Card className="flex flex-col gap-2.5 p-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-base-content/70">
+            <span className="text-xs font-medium text-muted">
               Memory utilization per node
             </span>
-            <span className="text-xs text-base-content/45">
+            <span className="text-xs text-muted">
               {formatBytes(totals.net)}/s network across the estate
             </span>
           </div>
@@ -161,7 +161,7 @@ export function CapacityBand({
               <span className="w-12 shrink-0 text-right tabular-nums">
                 {(ratio * 100).toFixed(0)}%
               </span>
-              <span className="w-32 shrink-0 text-right tabular-nums text-base-content/45">
+              <span className="w-32 shrink-0 text-right tabular-nums text-muted">
                 {formatBytes(node.memoryUsageBytes)} / {formatBytes(total)}
               </span>
             </div>
@@ -195,8 +195,8 @@ function ZoneCrossings({ zones }: { zones: ZoneTraffic[] }) {
   return (
     <Card className="flex flex-col gap-2.5 p-3" data-testid="zone-crossings">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-base-content/70">Cross-zone traffic</span>
-        <span className="text-xs text-base-content/45">
+        <span className="text-xs font-medium text-muted">Cross-zone traffic</span>
+        <span className="text-xs text-muted">
           {formatBytes(total)} over the window, measured in the kernel
         </span>
       </div>
@@ -205,7 +205,7 @@ function ZoneCrossings({ zones }: { zones: ZoneTraffic[] }) {
           <span className="w-40 shrink-0 truncate font-medium" title={z.srcZone}>
             {z.srcZone}
           </span>
-          <span className="shrink-0 text-base-content/45" aria-label="to">
+          <span className="shrink-0 text-muted" aria-label="to">
             →
           </span>
           <span className="flex-1 truncate font-medium" title={z.dstZone}>
@@ -215,7 +215,7 @@ function ZoneCrossings({ zones }: { zones: ZoneTraffic[] }) {
         </div>
       ))}
       {zones.length > shown.length && (
-        <span className="text-xs text-base-content/45">
+        <span className="text-xs text-muted">
           +{zones.length - shown.length} more zone pairs
         </span>
       )}

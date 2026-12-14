@@ -50,7 +50,7 @@ export function AccessTab() {
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <div className="flex flex-col gap-1">
             <span className="font-medium">Authentication is off on this install.</span>
-            <span className="text-base-content/60">
+            <span className="text-muted">
               Every request is served without a session, so the roles below are
               not being enforced — this is what would apply once you set{" "}
               <code className="rounded bg-base-300 px-1">auth.enabled=true</code>.
@@ -89,7 +89,7 @@ function RoleRow({ r }: { r: PermissionRole }) {
   return (
     <li className="flex flex-col gap-1 px-4 py-3">
       <Badge tone={r.role === "admin" ? "primary" : "neutral"}>{r.label}</Badge>
-      <span className="text-sm text-base-content/70">{r.description}</span>
+      <span className="text-sm text-muted">{r.description}</span>
     </li>
   );
 }

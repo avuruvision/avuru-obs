@@ -44,7 +44,7 @@ export function TraceDiff({ a, b }: { a: TraceResponse; b: TraceResponse }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/70">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
         <span>
           <span className="font-mono text-base-content">A</span> {a.traceId.slice(0, 8)}… ·{" "}
           {formatMs(a.durationMs)}
@@ -58,7 +58,7 @@ export function TraceDiff({ a, b }: { a: TraceResponse; b: TraceResponse }) {
       </div>
       <table className="table-dense w-full text-sm">
         <thead>
-          <tr className="border-b border-neutral text-left text-base-content/60">
+          <tr className="border-b border-neutral text-left text-muted">
             <th>Span</th>
             <th className="text-right">A</th>
             <th className="text-right">B</th>
@@ -82,15 +82,15 @@ export function TraceDiff({ a, b }: { a: TraceResponse; b: TraceResponse }) {
                       aria-hidden
                     />
                     <span className="truncate font-medium">{n.service}</span>
-                    <span className="truncate font-mono text-xs text-base-content/55">
+                    <span className="truncate font-mono text-xs text-muted">
                       {n.operation}
                     </span>
                   </span>
                 </td>
-                <td className="text-right font-mono text-xs text-base-content/70">
+                <td className="text-right font-mono text-xs text-muted">
                   {n.aMs === undefined ? "—" : formatMs(n.aMs)}
                 </td>
-                <td className="text-right font-mono text-xs text-base-content/70">
+                <td className="text-right font-mono text-xs text-muted">
                   {n.bMs === undefined ? "—" : formatMs(n.bMs)}
                 </td>
                 <td className={cn("text-right font-mono text-xs", c.cls)}>

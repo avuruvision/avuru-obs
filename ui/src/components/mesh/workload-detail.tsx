@@ -50,7 +50,7 @@ export function WorkloadDetail({
     <button
       type="button"
       onClick={onBack}
-      className="inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-base-content"
+      className="inline-flex items-center gap-1 text-xs text-muted hover:text-base-content"
     >
       <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
       All workloads
@@ -91,7 +91,7 @@ export function WorkloadDetail({
         {back}
         <h1 className="font-mono text-lg">{w.name}</h1>
         <Badge>{w.kind}</Badge>
-        <span className="text-xs text-base-content/60">{w.namespace}</span>
+        <span className="text-xs text-muted">{w.namespace}</span>
         <EnrolmentBadge
           declaredMode={w.declaredMode}
           dataplaneMode={w.dataplaneMode}
@@ -149,7 +149,7 @@ export function WorkloadDetail({
           <section className="flex flex-col gap-2">
             <h2 className="text-sm font-medium">Findings</h2>
             {data.findings.length === 0 ? (
-              <p className="text-xs text-base-content/55">
+              <p className="text-xs text-muted">
                 Nothing this product checks for is wrong with this workload.
               </p>
             ) : (
@@ -182,11 +182,11 @@ function IdentityCard({ w, data }: { w: MeshWorkload; data: Detail }) {
           tone={w.pods > 0 && w.runningPods === 0 ? "warning" : undefined}
         />
         <div className="col-span-2">
-          <dt className="text-xs text-base-content/55">Nodes</dt>
+          <dt className="text-xs text-muted">Nodes</dt>
           <dd className="mt-0.5 font-mono text-xs">
             {nodes.length ? nodes.join(", ") : "—"}
             {data.podsTotal > data.podsShown && (
-              <span className="ml-1 text-base-content/45">
+              <span className="ml-1 text-muted">
                 (from {data.podsShown} of {data.podsTotal} pods)
               </span>
             )}
@@ -210,11 +210,11 @@ function DeclaredVsObserved({ w }: { w: MeshWorkload }) {
       <h2 className="mb-3 text-sm font-medium">Declared vs observed</h2>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <p className="text-xs text-base-content/55">Declared</p>
+          <p className="text-xs text-muted">Declared</p>
           <div className="mt-1 text-base">
             <MtlsLock own="workload" mode={d?.mode} source={d?.source} policy={d?.policy} />
           </div>
-          <p className="mt-1 text-xs text-base-content/55">
+          <p className="mt-1 text-xs text-muted">
             {d ? (
               <>
                 decided by the {d.source} policy <span className="font-mono">{d.policy}</span>
@@ -225,7 +225,7 @@ function DeclaredVsObserved({ w }: { w: MeshWorkload }) {
           </p>
         </div>
         <div>
-          <p className="text-xs text-base-content/55">Observed</p>
+          <p className="text-xs text-muted">Observed</p>
           <div className="mt-1 text-base">
             <ObservedMtls value={w.observedMtls} />
           </div>
@@ -234,7 +234,7 @@ function DeclaredVsObserved({ w }: { w: MeshWorkload }) {
               <PostureBadge posture={w.posture} />
             </div>
           )}
-          <p className="mt-1 text-xs text-base-content/55">
+          <p className="mt-1 text-xs text-muted">
             {w.observedMtls?.mtlsShare === undefined
               ? "Nothing measured what this workload's traffic actually travelled under in this window."
               : "share of this workload's requests that arrived under mutual TLS"}
