@@ -43,6 +43,8 @@ sensor/tdp-estimator/tdp-estimator
 # never look for a built binary, so nothing needs these on disk.
 tools/seed/seed
 tools/compatsend/compatsend
+# Built by tools/mockllm/Dockerfile inside the aigateway-e2e image, not run locally.
+tools/mockllm/mockllm
 
 # ── Logs & temp ───────────────────────────────────────────────
 *.log

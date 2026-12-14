@@ -54,6 +54,7 @@ var Ordered = []string{
 	"0022_oauth.sql",
 	"0023_error_fingerprint_v2.sql",
 	"0024_error_fingerprint_v2_from_logs.sql",
+	"0025_ai_gateway.sql",
 }
 
 // ByModule tags each migration with the module(s) whose schema it owns; the
@@ -122,6 +123,11 @@ var ByModule = map[string][]modules.Name{
 	// The same fix for the log-derived view, where the defect was reported.
 	// Reads otel_logs, so it needs the logs module too, exactly like 0007.
 	"0024_error_fingerprint_v2_from_logs.sql": {modules.ErrorTracking, modules.Logs},
+	// ai_workload + ai_gateway_key — the ai module's first tables. Tagged AI,
+	// not Core: only an install running the module registers workloads, and the
+	// gateway component is a flag INSIDE that module (its routes are gated on
+	// both). Same split 0014/0022 make between a table and its switch.
+	"0025_ai_gateway.sql": {modules.AI},
 }
 
 // Expected returns, in apply order, the versions that should exist on an

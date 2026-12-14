@@ -1,0 +1,44 @@
+{{- if and (include "avuruobs.aiGatewayEnabled" .) .Values.aiGateway.networkPolicy.enabled }}
+# Limits WHO can open a connection to the AI gateway. Layer 4 only: it cannot
+# block a path for a client that is allowed in (Bifrost v2.2.1 answers an
+# unauthenticated POST /oauth2/register to any caller that reaches it; see
+# docs/runbooks/ai-gateway-qualification.md, F-oauth2-register).
+# Ingress only: the gateway's egress (providers, the collector) is untouched.
+# Enforced only by a CNI that implements NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "avuruobs.fullname" . }}-ai-gateway
+  labels:
+    {{- include "avuruobs.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ai-gateway
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "avuruobs.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: ai-gateway
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        # The hub of this release (management API).
+        - podSelector:
+            matchLabels:
+              {{- include "avuruobs.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: hub
+        # Labelled client pods in the release namespace.
+        - podSelector:
+            matchLabels:
+              {{ .Values.aiGateway.networkPolicy.clientPodLabel.key | quote }}: {{ .Values.aiGateway.networkPolicy.clientPodLabel.value | quote }}
+        {{- range .Values.aiGateway.networkPolicy.allowedNamespaces }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 8080
+    {{- with .Values.aiGateway.networkPolicy.extraIngress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}

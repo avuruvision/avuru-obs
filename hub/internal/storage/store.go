@@ -1502,6 +1502,54 @@ type AIServiceSpend struct {
 	OutputTokens uint64
 }
 
+// AIWorkload is one registered application, agent or runner under a project
+// (design/2026-09-22-ai-gateway.md). Kind is application|agent|runner.
+type AIWorkload struct {
+	ID          string
+	Project     string
+	Name        string
+	Kind        string
+	Owner       string
+	Environment string
+	CreatedBy   string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+// Gateway key states. pending is a row inserted before the upstream key exists
+// (two-phase create); active carries the upstream id; revoked stays for
+// attribution of telemetry the key emitted while live.
+const (
+	AIGatewayKeyPending = "pending"
+	AIGatewayKeyActive  = "active"
+	AIGatewayKeyRevoked = "revoked"
+)
+
+// AIGatewayKey is one per-workload gateway credential. Project and WorkloadID
+// are immutable after insert. The raw secret is never stored.
+type AIGatewayKey struct {
+	ID           string
+	Project      string
+	WorkloadID   string
+	Name         string
+	UpstreamName string
+	UpstreamID   string
+	Prefix       string
+	State        string
+	ExpiresAt    *time.Time
+	CreatedBy    string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+// AIGatewayKeyOwner is what the collector's attribution processor asks for:
+// who owns telemetry carrying this upstream key id.
+type AIGatewayKeyOwner struct {
+	Project  string
+	Workload string
+	Key      string
+}
+
 // Store is the telemetry query seam implemented by storage backends.
 type Store interface {
 	Ping(ctx context.Context) error
@@ -1638,6 +1686,21 @@ type Store interface {
 	AICallers(ctx context.Context, q AIQuery) ([]AICallerUsage, error)
 	AITools(ctx context.Context, q AIQuery) ([]AIToolUsage, error)
 	AISpendByService(ctx context.Context, q AIQuery) ([]AIServiceSpend, error)
+	// AI gateway (module ai, flag aiGateway). Save* upsert by (Project, ID);
+	// callers set UpdatedAt so the newest row wins. ResolveAIGatewayKeys maps
+	// upstream key ids to their owners and INCLUDES revoked keys — a span
+	// emitted while the key was live is still that workload's span.
+	SaveAIWorkload(ctx context.Context, w AIWorkload) error
+	SaveAIGatewayKey(ctx context.Context, k AIGatewayKey) error
+	ResolveAIGatewayKeys(ctx context.Context, upstreamIDs []string) (map[string]AIGatewayKeyOwner, error)
+	// The two lists are bounded by limit (> 0). ListAIGatewayKeys returns the
+	// live keys (active, pending) BEFORE the revoked ones, each newest first,
+	// so a long rotation history can never push a live key out of the page.
+	ListAIWorkloads(ctx context.Context, tenants []string, limit int) ([]AIWorkload, error)
+	GetAIWorkload(ctx context.Context, project, id string) (AIWorkload, error)
+	DeleteAIWorkload(ctx context.Context, project, id string) error
+	ListAIGatewayKeys(ctx context.Context, project, workloadID string, limit int) ([]AIGatewayKey, error)
+	GetAIGatewayKey(ctx context.Context, project, id string) (AIGatewayKey, error)
 	// Alerting (module alerting).
 	LoadAlertStates(ctx context.Context, tenant string) ([]AlertState, error)
 	SaveAlertStates(ctx context.Context, states []AlertState) error

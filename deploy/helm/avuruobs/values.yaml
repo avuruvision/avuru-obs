@@ -468,6 +468,96 @@ ai:
   #    warnRatio: 0.75
   #    channel: ops
 
+# AI gateway (design/2026-09-22-ai-gateway.md): an OPTIONAL Bifrost instance
+# that issues per-workload keys and enforces model allowlists, monetary budgets
+# and rate limits BEFORE a request reaches a provider. Its spans land in this
+# install's ClickHouse under the project and workload the validated key belongs
+# to — never under what the caller claimed.
+#
+# Born OFF. A feature of the ai module, not a module: it deploys a component,
+# it does not gate a signal. Off means a byte-identical render.
+#
+# REQUIRES (chart guards enforce all three):
+#   modules.ai.enabled    — the screen that manages it is the AI screen
+#   gateway.enabled       — the collector receives its spans
+#   auth.ingest.mode != off — the attribution processor resolves keys through
+#                           the same hub internal token the ingest keys use
+#
+# One replica, by design: OSS Bifrost keeps governance state in its own
+# embedded store, so a second replica would enforce a second budget. The
+# product says so rather than pretending otherwise.
+#
+# Content persistence is OFF at the gateway's log store AND at its OTel
+# exporter (two independent upstream controls), and our own redaction stage
+# runs on the pipeline besides. Not a value: v1 does not offer turning it on.
+aiGateway:
+  enabled: false
+  image:
+    repository: maximhq/bifrost
+    tag: v2.2.1
+    # Manifest-list digest from agent_docs/tech_stack.md. Set → pulled by
+    # digest and the tag is documentation. Empty → the tag is used (only for
+    # a deliberate, temporary evaluation of another build).
+    digest: "sha256:a8942692af7b4b89196cd8fc33653b7353488dfd58b24078fe793b8574a8084b"
+  replicas: 1
+  persistence:
+    size: 1Gi
+    storageClass: ""
+  # Provider connections. The KEY is Bifrost's provider name (openai,
+  # anthropic, ...). The Secret must carry `api-key`; the hub never sees it.
+  # baseUrl points a stock provider at a compatible endpoint (network_config.base_url).
+  providers: {}
+  #  openai:
+  #    existingSecret: openai-api-key
+  #    baseUrl: ""
+  # Management-API credentials. The password is generated once and reused on
+  # upgrade when empty (lookup), like the ingest token. Only the hub reads it.
+  admin:
+    username: avuru
+    password: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  # Who may open a connection to the gateway. Default ON: Bifrost v2.2.1
+  # answers an unauthenticated POST /oauth2/register even with governance auth
+  # on, so anything that can reach the Service could add client rows to its
+  # single-replica store without bound. The policy admits only (1) the hub of
+  # this release, (2) pods in the release namespace carrying clientPodLabel,
+  # (3) every namespace listed in allowedNamespaces. It selects Ingress only;
+  # the gateway's egress (providers, collector) is untouched.
+  #
+  # Secure default: with allowedNamespaces empty, only the hub and labelled pods
+  # can call inference. List the namespaces of your inference clients.
+  #
+  # Needs a CNI that enforces NetworkPolicy (k3s's embedded controller does;
+  # kind's default kindnet does not, so a kind run proves nothing about it).
+  #
+  # Layer-4 limit: the policy narrows WHO reaches the gateway. It cannot block
+  # a path, so an allowed client can still reach /oauth2/register. See
+  # docs/runbooks/ai-gateway-qualification.md (F-oauth2-register).
+  networkPolicy:
+    enabled: true
+    allowedNamespaces: []
+    #  - payments
+    #  - checkout
+    # Pods in the release namespace with this label may call the gateway
+    # without opening the whole namespace.
+    clientPodLabel:
+      key: avuru.obs/ai-gateway-client
+      value: "true"
+    # Appended verbatim to spec.ingress, for CNIs that need e.g. an ipBlock
+    # rule for probes.
+    extraIngress: []
+    #  - from:
+    #      - ipBlock:
+    #          cidr: 10.0.0.0/24
+    #    ports:
+    #      - protocol: TCP
+    #        port: 8080
+
 # Alerting rules and channels. Rendered to a ConfigMap the hub reads (mounted at
 # AVURUOBS_ALERTS_CONFIG) when modules.alerting.enabled. No rules = nothing
 # fires. Hot-reloads within ~15s on a `kubectl edit`, no restart. A channel is a

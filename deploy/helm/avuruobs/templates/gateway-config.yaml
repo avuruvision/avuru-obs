@@ -34,6 +34,7 @@ data:
     {{- $meshCP := include "avuruobs.meshControlPlaneEnabled" . }}
     {{- $ingestAuth := include "avuruobs.ingestAuthEnabled" . }}
     {{- $ingestStamp := include "avuruobs.ingestTenantStamp" . }}
+    {{- $aiGW := include "avuruobs.aiGatewayEnabled" . }}
     receivers:
       otlp:
         protocols:
@@ -49,6 +50,23 @@ data:
             auth:
               authenticator: avuruingestauth
             {{- end }}
+    {{- if $aiGW }}
+      # The AI gateway's dedicated receiver (design/2026-09-22-ai-gateway.md).
+      # Its own ports and its own authenticator: the bundled gateway and this
+      # collector share one chart-generated bearer token, and ordinary OTLP
+      # clients on 4317/4318 never reach this pipeline. Attribution below
+      # trusts the KEY ID on each span, not the sender.
+      otlp/aigateway:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4337
+            auth:
+              authenticator: bearertokenauth/aigateway
+          http:
+            endpoint: 0.0.0.0:4338
+            auth:
+              authenticator: bearertokenauth/aigateway
+    {{- end }}
     {{- if $jaeger }}
       # Legacy Jaeger senders (gRPC + thrift-HTTP only — UDP has no auth hook).
       # Everything is OTLP by the first processor, so the tenant stage below
@@ -226,6 +244,17 @@ data:
               # countable; what it said does not.
               - 'set(body, "[redacted: gateway.genai.redactContent]") where IsMatch(log.attributes["event.name"], "^gen_ai\\.(system|user|assistant|tool)\\.message$|^gen_ai\\.choice$")'
     {{- end }}
+    {{- if $aiGW }}
+      # Resolves each span's gateway key id to its owning project/workload
+      # through the hub, splits mixed batches per project, stamps avuru.tenant
+      # (overwriting any claim) and drops what it cannot own — counted in
+      # avuru_ai_attribution_dropped_total{reason}. MUST run before batch.
+      aiattribution:
+        hub_resolve_url: {{ include "avuruobs.hubAIResolveUrl" . }}
+        internal_token: ${env:AVURUOBS_INGEST_INTERNAL_TOKEN}
+        cache_ttl: {{ .Values.auth.ingest.cacheTTL | quote }}
+        stale_grace: {{ .Values.auth.ingest.staleGrace | quote }}
+    {{- end }}
       batch:
         send_batch_size: 4096
         timeout: 2s
@@ -323,8 +352,13 @@ data:
         cache_ttl: {{ .Values.auth.ingest.cacheTTL | quote }}
         stale_grace: {{ .Values.auth.ingest.staleGrace | quote }}
     {{- end }}
+    {{- if $aiGW }}
+      bearertokenauth/aigateway:
+        scheme: Bearer
+        token: ${env:AVURUOBS_AI_GATEWAY_INGEST_TOKEN}
+    {{- end }}
     service:
-      extensions: [health_check{{ if $ingestAuth }}, avuruingestauth{{ end }}]
+      extensions: [health_check{{ if $ingestAuth }}, avuruingestauth{{ end }}{{ if $aiGW }}, bearertokenauth/aigateway{{ end }}]
       pipelines:
     {{- /* Content redaction runs FIRST, before the tenant stamp and before
            batch — so it applies to every exporter on the pipeline, forwarding
@@ -355,6 +389,16 @@ data:
           receivers: [otlp{{ if $jaeger }}, jaeger{{ end }}{{ if $zipkin }}, zipkin{{ end }}]
           processors: [{{ $genaiStage }}{{ $tenantStage }}batch]
           exporters: [clickhouse{{ $fwdT }}]
+    {{- if $aiGW }}
+        # Managed gateway spans. Redaction first (a rule that exists costs
+        # nothing to apply twice), then attribution, then batch. ClickHouse
+        # only: these spans are attributed to THIS install's projects, and a
+        # forward target has no notion of them.
+        traces/aigateway:
+          receivers: [otlp/aigateway]
+          processors: [{{ $genaiStage }}aiattribution, batch]
+          exporters: [clickhouse]
+    {{- end }}
     {{- if or .Values.modules.logs.enabled $sentry }}
         logs:
           receivers: [otlp{{ if $sentry }}, sentry{{ end }}{{ if $loki }}, loki{{ end }}]
