@@ -11,7 +11,7 @@ When a release is cut, that block is renamed to the version with its date.
 
 ## [Unreleased]
 
-## [0.21.0] — 2026-12-09
+## [0.21.0] — 2026-12-14
 
 ### Added
 

@@ -30,7 +30,7 @@ light up — no SDK, no sidecars, no YAML archaeology.
 
 </details>
 
-> **v0.21.0** released 2026-12-09 · [Changelog](CHANGELOG.md) · [Roadmap](docs/agent/roadmap.md) · [Architecture](agent_docs/architecture.md)
+> **v0.21.0** released 2026-12-14 · [Changelog](CHANGELOG.md) · [Roadmap](docs/agent/roadmap.md) · [Architecture](agent_docs/architecture.md)
 
 ## How it works
 
