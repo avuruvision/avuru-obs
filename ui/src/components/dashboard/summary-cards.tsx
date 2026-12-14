@@ -89,7 +89,7 @@ export function SummaryCards({
     <section className="flex flex-col gap-2" data-testid="dashboard-summary">
       <div className="flex items-center gap-2 border-b border-neutral pb-1.5">
         <h2 className="text-sm font-semibold">{grouped ? "Service groups" : "Services"}</h2>
-        <span className="text-xs text-base-content/45">
+        <span className="text-xs text-muted">
           {grouped
             ? "health, traffic and latency per group"
             : "busiest services — enable service health to group them"}
@@ -126,7 +126,7 @@ export function SummaryCards({
                       )}
                     </div>
                     {t.caption && (
-                      <p className="truncate text-xs text-base-content/55">{t.caption}</p>
+                      <p className="truncate text-xs text-muted">{t.caption}</p>
                     )}
                   </div>
                 </div>
@@ -135,15 +135,15 @@ export function SummaryCards({
 
               <dl className="mt-auto grid grid-cols-3 gap-1 text-xs">
                 <div>
-                  <dt className="text-base-content/45">Rate</dt>
+                  <dt className="text-muted">Rate</dt>
                   <dd className="tabular-nums">{formatRate(t.ratePerSec)}</dd>
                 </div>
                 <div>
-                  <dt className="text-base-content/45">p95</dt>
+                  <dt className="text-muted">p95</dt>
                   <dd className="tabular-nums">{formatMs(t.p95Ms)}</dd>
                 </div>
                 <div>
-                  <dt className="text-base-content/45">Errors</dt>
+                  <dt className="text-muted">Errors</dt>
                   <dd className={cn("tabular-nums", t.errorRate > 0 && "text-error")}>
                     {formatPercent(t.errorRate)}
                   </dd>

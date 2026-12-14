@@ -183,7 +183,7 @@ function ProjectMembersCard({ project, all }: { project: Project; all: Project[]
         {members.length > 0 && <Badge tone="primary">{members.length} selected</Badge>}
       </CardHeader>
       <div className="flex flex-col gap-3 border-t border-neutral p-4">
-        <p className="flex items-start gap-2 text-xs text-base-content/70">
+        <p className="flex items-start gap-2 text-xs text-muted">
           <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
           With members selected, this project shows the union of their telemetry —
           one screen across clusters. It stores nothing of its own: error triage
@@ -258,7 +258,7 @@ function ProjectMembersCard({ project, all }: { project: Project; all: Project[]
             Save members
           </Button>
           {saved && !error && (
-            <span className="text-xs text-base-content/60">
+            <span className="text-xs text-muted">
               Saved. Other replicas follow within 30 seconds.
             </span>
           )}
@@ -282,7 +282,7 @@ export function ProjectRetentionSection({ maxDays }: { maxDays: number }) {
 
   if (!current || !editable) {
     return (
-      <p className="border-t border-neutral p-4 text-xs text-base-content/70">
+      <p className="border-t border-neutral p-4 text-xs text-muted">
         <span className="font-mono">{project}</span> keeps{" "}
         {current?.retentionDays
           ? `${current.retentionDays} days`
@@ -293,7 +293,7 @@ export function ProjectRetentionSection({ maxDays }: { maxDays: number }) {
   }
   if (isAggregate(current)) {
     return (
-      <p className="flex items-start gap-2 border-t border-neutral p-4 text-xs text-base-content/70">
+      <p className="flex items-start gap-2 border-t border-neutral p-4 text-xs text-muted">
         <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
         An aggregate stores no telemetry of its own — its members do. Set
         retention on each member project instead.
@@ -327,7 +327,7 @@ function ProjectRetentionForm({ project, maxDays }: { project: Project; maxDays:
 
   return (
     <div className="flex flex-col gap-3 border-t border-neutral p-4">
-      <p className="flex items-start gap-2 text-xs text-base-content/70">
+      <p className="flex items-start gap-2 text-xs text-muted">
         <Timer className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
         Keep this project&apos;s telemetry for fewer days than the install does —
         a noisy staging project need not hold as much as production. Trimming
@@ -359,7 +359,7 @@ function ProjectRetentionForm({ project, maxDays }: { project: Project; maxDays:
       </label>
       {error && <p className="text-xs text-error">{error}</p>}
       {saved && !error && (
-        <p className="text-xs text-base-content/60">
+        <p className="text-xs text-muted">
           Saved. Older telemetry is removed on the next hourly sweep.
         </p>
       )}
@@ -458,7 +458,7 @@ function DangerZone({ project }: { project: Project }) {
       </CardHeader>
       <div className="flex flex-col gap-2 border-t border-neutral p-4">
         <div className="flex items-center justify-between gap-4">
-          <p className="text-sm text-base-content/70">
+          <p className="text-sm text-muted">
             Delete this project. Its telemetry ages out by retention; the id can be
             re-created later.
           </p>

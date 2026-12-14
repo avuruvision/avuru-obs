@@ -127,7 +127,7 @@ export function AIUsageView() {
                 // The tail is arithmetic on the window's totals, so the parts
                 // sum to the whole. Its latency cannot be recovered by
                 // subtraction, so it is not drawn rather than drawn as zero.
-                <tr className="border-b border-neutral/50 text-base-content/60 last:border-0">
+                <tr className="border-b border-neutral/50 text-muted last:border-0">
                   <td className="italic">everything else</td>
                   <td className="text-right">{compact(data.other.calls)}</td>
                   <td className="text-right">
@@ -149,7 +149,7 @@ export function AIUsageView() {
             </tbody>
           </table>
         </div>
-        <p className="border-t border-neutral px-4 py-2 text-xs text-base-content/45">
+        <p className="border-t border-neutral px-4 py-2 text-xs text-muted">
           Grouped by the model that <em>answered</em>. To slice the same calls
           any other way — by route, namespace or business tag —{" "}
           <Link
@@ -200,7 +200,7 @@ export function AIUsageView() {
             </table>
           </div>
         ) : (
-          <p className="p-4 text-xs text-base-content/45">
+          <p className="p-4 text-xs text-muted">
             No calling service could be resolved in this window.
           </p>
         )}
@@ -241,7 +241,7 @@ function ToolsCard({
         </span>
       </CardHeader>
       {filtered && (
-        <p className="border-b border-neutral px-4 py-2 text-xs text-base-content/60">
+        <p className="border-b border-neutral px-4 py-2 text-xs text-muted">
           Not narrowed by the model filter — a tool call carries no model of its
           own.
         </p>
@@ -266,7 +266,7 @@ function ToolsCard({
           </table>
         </div>
       ) : (
-        <p className="p-4 text-xs text-base-content/45">
+        <p className="p-4 text-xs text-muted">
           No tool calls in this window. Tool spans carry{" "}
           <code>gen_ai.operation.name=execute_tool</code>; an estate making
           plain completions has none.
@@ -299,18 +299,18 @@ function ToolRow({ t }: { t: AITool }) {
         {failed > 0 ? (
           <span className="text-error">
             {failed.toLocaleString()}{" "}
-            <span className="text-base-content/45">
+            <span className="text-muted">
               ({formatPercent(failed / t.calls)})
             </span>
           </span>
         ) : (
-          <span className="text-base-content/35">0</span>
+          <span className="text-muted">0</span>
         )}
       </td>
       <td className="text-right tabular-nums">{formatMs(t.p95Ms)}</td>
-      <td className="text-base-content/70">
+      <td className="text-muted">
         {t.callers.join(", ")}
-        {extra > 0 && <span className="text-base-content/45"> +{extra}</span>}
+        {extra > 0 && <span className="text-muted"> +{extra}</span>}
       </td>
     </tr>
   );
@@ -376,7 +376,7 @@ function Coverage({ total, unpriced }: { total: AIUsage; unpriced: string[] }) {
   if (!notes.length) return null;
   return (
     <div
-      className="flex items-start gap-2 border-t border-neutral p-2.5 text-xs text-base-content/55"
+      className="flex items-start gap-2 border-t border-neutral p-2.5 text-xs text-muted"
       data-testid="ai-coverage"
     >
       <TriangleAlert
@@ -395,7 +395,7 @@ function ModelRow({ m, priced }: { m: AIUsage; priced: boolean }) {
       <td>
         <span className="font-medium">{m.model || "(model not reported)"}</span>
         {m.provider && (
-          <span className="ml-1.5 text-xs text-base-content/45">
+          <span className="ml-1.5 text-xs text-muted">
             {m.provider}
           </span>
         )}
@@ -410,14 +410,14 @@ function ModelRow({ m, priced }: { m: AIUsage; priced: boolean }) {
       </td>
       <td className="text-right">{compact(m.calls)}</td>
       <td
-        className={`text-right ${failed > 0 ? "text-error" : "text-base-content/60"}`}
+        className={`text-right ${failed > 0 ? "text-error" : "text-muted"}`}
       >
         {failed > 0
           ? `${compact(failed)} · ${formatPercent(failed / m.calls)}`
           : "—"}
       </td>
       {/* Truncation is not failure, so it never wears the error colour. */}
-      <td className="text-right text-base-content/60">
+      <td className="text-right text-muted">
         {m.truncated > 0 ? compact(m.truncated) : "—"}
       </td>
       <td className="text-right">{compact(m.inputTokens)}</td>
@@ -432,7 +432,7 @@ function ModelRow({ m, priced }: { m: AIUsage; priced: boolean }) {
               {money(m.cost)}
               {m.pricedByPrefix && (
                 <span
-                  className="ml-1 text-base-content/40"
+                  className="ml-1 text-muted"
                   title="Priced by a prefix rule, not by an entry naming this exact model"
                 >
                   ≈
@@ -453,7 +453,7 @@ function CallerRow({ c, priced }: { c: AICaller; priced: boolean }) {
   return (
     <tr className="border-b border-neutral/50 last:border-0">
       <td className="font-medium">{c.service}</td>
-      <td className="text-base-content/70">
+      <td className="text-muted">
         {c.model || "(model not reported)"}
       </td>
       <td className="text-right">{compact(c.calls)}</td>

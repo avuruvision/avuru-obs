@@ -101,7 +101,7 @@ export function SettingsScreen() {
       {tab === "groups" && <ServiceGroupsPanel />}
       {tab === "storage" && (
         <div className="flex flex-col gap-2">
-          <p className="text-xs text-base-content/45">
+          <p className="text-xs text-muted">
             The install as a whole (storage is shared), and what the selected
             project holds inside it.
           </p>
@@ -112,7 +112,7 @@ export function SettingsScreen() {
       {tab === "access" && <AccessTab />}
       {tab === "status" && (
         <div className="flex flex-col gap-2">
-          <p className="text-xs text-base-content/45">
+          <p className="text-xs text-muted">
             Instance-wide (all projects) — storage and ingestion are shared.
           </p>
           <SystemStatus />

@@ -45,7 +45,7 @@ export function OverviewTable({
   if (isLoading) return <CenteredSpinner />;
   if (!operations?.length) {
     return (
-      <Card className="p-8 text-center text-sm text-base-content/60">
+      <Card className="p-8 text-center text-sm text-muted">
         No requests in this window. Point an OTel SDK at{" "}
         <code className="rounded bg-base-300 px-1">localhost:4318</code> or
         click around the demo app.
@@ -139,7 +139,7 @@ function GroupRows({
               {op.errorCount > 0 ? (
                 <Badge tone="error">{formatPercent(op.errorRate)}</Badge>
               ) : (
-                <span className="text-base-content/40">—</span>
+                <span className="text-muted">—</span>
               )}
             </td>
             {/* Server-side 4xx, amber and its own column. An operation that
@@ -149,7 +149,7 @@ function GroupRows({
               {(op.refusedCount ?? 0) > 0 ? (
                 <Badge tone="warning">{formatPercent(op.refusedRate ?? 0)}</Badge>
               ) : (
-                <span className="text-base-content/40">—</span>
+                <span className="text-muted">—</span>
               )}
             </td>
             <td className="text-right font-mono text-xs">{formatMs(op.p50Ms)}</td>

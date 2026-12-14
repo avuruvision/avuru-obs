@@ -42,7 +42,7 @@ export function MtlsLock({
         ? "text-warning"
         : mode === "DISABLE"
           ? "text-error"
-          : "text-base-content/70";
+          : "text-muted";
   const inherited = !!source && source !== own;
   const title = policy ? `${source ?? "policy"} policy ${policy}` : undefined;
   return (
@@ -50,7 +50,7 @@ export function MtlsLock({
       <Glyph className="h-3.5 w-3.5 shrink-0" aria-hidden />
       <span className="font-mono text-xs">{mode}</span>
       {inherited && (
-        <span className="text-[10px] font-normal text-base-content/45">inherited</span>
+        <span className="text-[10px] font-normal text-muted">inherited</span>
       )}
     </span>
   );
@@ -91,7 +91,7 @@ export function EnrolmentBadge({
     );
   }
   return (
-    <span className="text-base-content/40" title="Not asked into the mesh">
+    <span className="text-muted" title="Not asked into the mesh">
       out of mesh
     </span>
   );
@@ -102,7 +102,7 @@ export function EnrolmentBadge({
 export function ObservedMtls({ value, className }: { value?: MeshObservedMtls; className?: string }) {
   if (value?.mtlsShare === undefined) {
     return (
-      <span className={cn("text-base-content/40", className)} title="Not measured in this window">
+      <span className={cn("text-muted", className)} title="Not measured in this window">
         —
       </span>
     );

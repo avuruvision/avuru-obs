@@ -228,7 +228,7 @@ function NodeCard({
         <span
           className={cn(
             "truncate text-xs font-medium",
-            solid ? "font-mono" : "font-mono text-base-content/70",
+            solid ? "font-mono" : "font-mono text-muted",
             node.kind === "empty" || node.kind === "more" ? "font-sans text-muted" : "",
           )}
         >
@@ -244,9 +244,9 @@ function NodeCard({
       </span>
 
       {stats && node.kind !== "derived" ? (
-        <span className="flex items-center gap-1.5 text-[10px] text-base-content/55">
+        <span className="flex items-center gap-1.5 text-[10px] text-muted">
           <span className="font-mono">{formatRate(stats.ratePerSec)}</span>
-          <span className="text-base-content/30">·</span>
+          <span className="text-muted">·</span>
           <span className="font-mono">p95 {formatMs(stats.p95Ms)}</span>
           {stats.errorRate > 0 && (
             <span className="ml-auto font-mono text-error">{formatPercent(stats.errorRate)}</span>
@@ -266,7 +266,7 @@ function NodeCard({
       )}
 
       {stats?.role === "transport" && (
-        <span className="truncate text-[9px] uppercase tracking-wide text-base-content/30">
+        <span className="truncate text-[9px] uppercase tracking-wide text-muted">
           mesh · carries other services&rsquo; traffic
         </span>
       )}

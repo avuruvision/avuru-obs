@@ -65,7 +65,7 @@ export function TagChips({
             <span
               key={tag.key}
               className={`flex items-center gap-1 rounded-full border py-0.5 pl-2.5 pr-1 text-xs ${
-                selected ? "border-primary text-primary" : "border-neutral text-base-content/60"
+                selected ? "border-primary text-primary" : "border-neutral text-muted"
               }`}
             >
               <span className="font-medium">{tag.name}</span>

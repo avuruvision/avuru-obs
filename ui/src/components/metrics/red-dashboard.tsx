@@ -47,11 +47,11 @@ export function RedDashboard() {
             }}
             className="h-9 w-56 rounded-lg border border-neutral bg-base-200 px-3 text-sm outline-none placeholder:text-base-content/40"
           />
-          <p className="text-xs text-base-content/55">
+          <p className="text-xs text-muted">
             {series.length} services · rate, errors & duration from entry spans.
           </p>
         </div>
-        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70">
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
           <input
             type="checkbox"
             checked={includeAux}

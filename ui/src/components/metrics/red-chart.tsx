@@ -69,7 +69,7 @@ export function RedChart({
           <span key={s.label} className={`text-[11px] ${s.className}`}>
             ● {s.label}
             {s.values.length > 0 && (
-              <span className="ml-1 font-mono text-base-content/60">
+              <span className="ml-1 font-mono text-muted">
                 {format(s.values[s.values.length - 1])}
               </span>
             )}

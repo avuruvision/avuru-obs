@@ -34,7 +34,7 @@ export function ControlPlaneCard({
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <div>
             <h2 className="text-sm font-medium">{heading}</h2>
-            <p className="mt-1 text-xs text-base-content/70">
+            <p className="mt-1 text-xs text-muted">
               {data?.reason ?? "No control-plane metrics in this window."}{" "}
               Until it is read, nothing here can tell you whether your proxies
               are still being programmed — a mesh keeps serving its last accepted
@@ -158,7 +158,7 @@ function Stat({
 }) {
   return (
     <div title={hint}>
-      <dt className="text-xs text-base-content/55">{label}</dt>
+      <dt className="text-xs text-muted">{label}</dt>
       <dd
         className={`mt-0.5 text-lg tabular-nums ${tone === "warning" ? "text-warning" : ""}`}
       >

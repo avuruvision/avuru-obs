@@ -132,7 +132,7 @@ export function WorkloadsTable() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table data-testid="mesh-workloads" className="table-dense w-full text-sm">
-              <thead className="text-xs text-base-content/55">
+              <thead className="text-xs text-muted">
                 <tr className="border-b border-neutral text-left">
                   <SortableTh col={WORKLOAD} sort={sort} />
                   <SortableTh col={ENROLMENT} sort={sort} />
@@ -184,12 +184,12 @@ function WorkloadRow({ w, onSelect }: { w: Row; onSelect: () => void }) {
           captured={w.captured}
         />
       </td>
-      <td className="text-base-content/70">
+      <td className="text-muted">
         {w.waypoint ? (
           <span title={w.waypointNamespace ? `in ${w.waypointNamespace}` : undefined}>
             {w.waypoint}
             {w.waypointSource && (
-              <span className="ml-1 text-[10px] text-base-content/45">
+              <span className="ml-1 text-[10px] text-muted">
                 via {w.waypointSource}
               </span>
             )}
@@ -227,12 +227,12 @@ function WorkloadRow({ w, onSelect }: { w: Row; onSelect: () => void }) {
         {w.hasTraffic && w.ratePerSec !== undefined ? (
           formatRate(w.ratePerSec)
         ) : (
-          <span className="text-base-content/40">—</span>
+          <span className="text-muted">—</span>
         )}
       </td>
       <td className="text-right tabular-nums">
         {w.issues === 0 ? (
-          <span className="text-base-content/40">—</span>
+          <span className="text-muted">—</span>
         ) : (
           <span className={w.errors > 0 ? "text-error" : "text-warning"}>
             <AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden />

@@ -49,7 +49,7 @@ export function TopologyCard({
       <CardHeader>
         <CardTitle>Topology</CardTitle>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-base-content/45">
+          <span className="text-xs text-muted">
             {app.services.length - deps} services
             {deps > 0 && ` · ${deps} ${deps === 1 ? "dependency" : "dependencies"}`} ·{" "}
             {app.edges.length} edges

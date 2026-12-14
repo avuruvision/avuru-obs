@@ -34,7 +34,7 @@ export function AIAccessTab() {
       {workloadId && (
         <Card className="overflow-hidden">
           <CardHeader className="flex-wrap gap-x-4 gap-y-1">
-            <CardTitle><span className="inline-flex items-center gap-2"><KeyRound className="h-4 w-4 text-base-content/60" aria-hidden />Gateway keys</span></CardTitle>
+            <CardTitle><span className="inline-flex items-center gap-2"><KeyRound className="h-4 w-4 text-muted" aria-hidden />Gateway keys</span></CardTitle>
             <span className="text-xs text-muted">the raw key is shown once · budgets are enforced by the gateway, not the hub</span>
           </CardHeader>
           <div className="flex flex-col gap-3 border-t border-neutral p-4">
@@ -42,7 +42,7 @@ export function AIAccessTab() {
             {keys.isError ? (
               <ReadError error={keys.error} fallback="Could not load the keys." />
             ) : keys.isLoading ? null : rows.length === 0 ? (
-              <p className="text-xs text-base-content/45">No keys yet. Issue one below.</p>
+              <p className="text-xs text-muted">No keys yet. Issue one below.</p>
             ) : (
               <ul className="flex flex-col divide-y divide-neutral rounded-lg border border-neutral" data-testid="ai-keys">
                 {rows.map((k) => <KeyRow key={k.id} k={k} workloadId={workloadId} onCreated={setRevealed} />)}
@@ -55,7 +55,7 @@ export function AIAccessTab() {
             {usage.isError ? (
               <div className="mt-1"><ReadError error={usage.error} fallback="Could not read the spend." /></div>
             ) : usage.isLoading ? null : (usage.data?.keys ?? []).length === 0 ? (
-              <p className="mt-1 text-xs text-base-content/45">No active keys.</p>
+              <p className="mt-1 text-xs text-muted">No active keys.</p>
             ) : (
               <ul className="mt-2 flex flex-col gap-1 text-sm" data-testid="ai-usage">
                 {usage.data!.keys.map((u) => (
@@ -67,7 +67,7 @@ export function AIAccessTab() {
                 ))}
               </ul>
             )}
-            <p className="mt-2 text-xs text-base-content/60">The gateway&apos;s own accounting. A request already running when a budget is reached may finish past it; the overrun shows here. This figure can trail the gateway&apos;s own enforcement by a few seconds, so a refusal may arrive before the spend does.</p>
+            <p className="mt-2 text-xs text-muted">The gateway&apos;s own accounting. A request already running when a budget is reached may finish past it; the overrun shows here. This figure can trail the gateway&apos;s own enforcement by a few seconds, so a refusal may arrive before the spend does.</p>
           </div>
         </Card>
       )}

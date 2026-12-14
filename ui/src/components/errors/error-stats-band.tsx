@@ -99,7 +99,7 @@ export function ErrorStatsBand({
                       )}
                     >
                       <span className="truncate font-medium">{s.service}</span>
-                      <span className="shrink-0 font-mono tabular-nums text-base-content/60">
+                      <span className="shrink-0 font-mono tabular-nums text-muted">
                         {s.events.toLocaleString()}
                       </span>
                     </button>

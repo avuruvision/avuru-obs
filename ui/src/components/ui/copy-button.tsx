@@ -39,7 +39,12 @@ export function CopyButton({
       aria-label={ariaLabel ?? (label ? `Copy ${label}` : "Copy")}
       onClick={copy}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded text-muted hover:text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        "relative inline-flex shrink-0 items-center gap-1 rounded text-muted hover:text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        // Below lg a labelled control is 44 px high; an icon alone keeps a
+        // 24 px box and grows its hit area with an invisible ::before.
+        label
+          ? "max-lg:min-h-11"
+          : "max-lg:size-6 max-lg:justify-center max-lg:before:absolute max-lg:before:-inset-2.5",
         className,
       )}
     >

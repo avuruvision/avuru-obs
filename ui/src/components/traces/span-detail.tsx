@@ -55,7 +55,7 @@ function AttrTable({ title, attrs }: { title: string; attrs?: Record<string, str
           const err = isErrorAttr(k, v);
           return (
             <div key={k} className="contents">
-              <dt className={cn("break-all font-mono text-xs", err ? "text-error/80" : "text-base-content/55")}>
+              <dt className={cn("break-all font-mono text-xs", err ? "text-error/80" : "text-muted")}>
                 {k}
               </dt>
               <AttrValue name={k} value={v} error={err} />
@@ -109,7 +109,7 @@ function SpanEventItem({ ev }: { ev: SpanEvent }) {
             const err = isErrorAttr(k, v);
             return (
               <div key={k} className="contents">
-                <dt className={cn("break-all font-mono text-xs", err ? "text-error/80" : "text-base-content/55")}>
+                <dt className={cn("break-all font-mono text-xs", err ? "text-error/80" : "text-muted")}>
                   {k}
                 </dt>
                 <AttrValue name={k} value={v} error={err} />
@@ -190,7 +190,7 @@ export function SpanDetail({ span }: { span: Span }) {
         </Button>
       </div>
       {span.scopeName && (
-        <p className="font-mono text-[10px] text-base-content/45">
+        <p className="font-mono text-[10px] text-muted">
           {span.scopeName}
           {span.scopeVersion ? `@${span.scopeVersion}` : ""}
         </p>

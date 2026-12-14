@@ -86,14 +86,14 @@ export function NodesScreen() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-2xl font-medium">Infrastructure</h1><p className="mt-1 text-xs text-base-content/65">Explore observed node resources and Pod placement.</p></div>
+        <div><h1 className="text-2xl font-medium">Infrastructure</h1><p className="mt-1 text-xs text-muted">Explore observed node resources and Pod placement.</p></div>
         <div role="group" aria-label="Infrastructure view" className="flex gap-1 rounded-lg border border-neutral bg-base-200 p-1">
           <Button size="sm" variant={xray ? "ghost" : "primary"} aria-pressed={!xray} onClick={() => setMany({ view: undefined, isolate: undefined })}><List className="h-3.5 w-3.5" />Inventory</Button>
           <Button size="sm" variant={xray ? "primary" : "ghost"} aria-pressed={xray} onClick={() => setMany({ view: "xray" })}><Box className="h-3.5 w-3.5" />Cluster X-Ray</Button>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-base-content/55">
+        <p className="text-xs text-muted">
           {visibleNodes.length === nodeList.length
             ? `${nodeList.length} nodes`
             : `${visibleNodes.length} of ${nodeList.length} nodes`}{" "}
@@ -120,7 +120,7 @@ export function NodesScreen() {
           onSelect={(n) => setMany({ node: n })}
         />
       ) : (
-        <Card className="p-6 text-center text-sm text-base-content/60">
+        <Card className="p-6 text-center text-sm text-muted">
           No nodes match “{nodeQuery}”.
         </Card>
       ))}

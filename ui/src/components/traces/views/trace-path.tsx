@@ -261,7 +261,7 @@ export function TracePath({
         </Button>
       </div>
 
-      <div className="absolute left-2 top-2 max-w-[26rem] rounded-md bg-base-100/90 px-2 py-1 text-[10px] leading-relaxed text-base-content/60">
+      <div className="absolute left-2 top-2 max-w-[26rem] rounded-md bg-base-100/90 px-2 py-1 text-[10px] leading-relaxed text-muted">
         {focus ? (
           <>
             Showing what <span className="font-mono text-base-content/80">{focus}</span> caused.
@@ -315,10 +315,10 @@ function ServiceCard({
         )}
       </button>
 
-      <div className="flex items-center gap-1.5 text-[10px] text-base-content/55">
+      <div className="flex items-center gap-1.5 text-[10px] text-muted">
         <span className="font-mono">{formatMs(node.selfMs)}</span>
         <span>self</span>
-        <span className="text-base-content/30">·</span>
+        <span className="text-muted">·</span>
         <span className="font-mono">{node.spanCount}</span>
         <span>{node.spanCount === 1 ? "span" : "spans"}</span>
         {bad && <span className="ml-auto font-mono text-error">{node.errorCount} err</span>}
@@ -368,12 +368,12 @@ function ExitCard({ exit, onSelect }: { exit: PlacedExit; onSelect: () => void }
           {exit.target}
         </span>
       </span>
-      <span className="flex items-center gap-1.5 text-[10px] text-base-content/45">
+      <span className="flex items-center gap-1.5 text-[10px] text-muted">
         <span className="font-mono">{formatMs(exit.totalMs)}</span>
         <span>at caller</span>
         {exit.calls > 1 && (
           <>
-            <span className="text-base-content/25">·</span>
+            <span className="text-muted">·</span>
             <span className="font-mono">{exit.calls} calls</span>
           </>
         )}
@@ -381,7 +381,7 @@ function ExitCard({ exit, onSelect }: { exit: PlacedExit; onSelect: () => void }
           <span className="ml-auto font-mono text-error">{exit.errorCount} err</span>
         )}
       </span>
-      <span className="truncate text-[9px] uppercase tracking-wide text-base-content/30">
+      <span className="truncate text-[9px] uppercase tracking-wide text-muted">
         {exit.component ? `${exit.component} · no telemetry` : "no telemetry of its own"}
       </span>
     </button>

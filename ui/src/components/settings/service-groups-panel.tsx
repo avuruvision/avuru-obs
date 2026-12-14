@@ -57,12 +57,12 @@ export function ServiceGroupsPanel() {
           </Button>
         )}
       </CardHeader>
-      <p className="px-4 pb-2 text-xs text-base-content/55">
+      <p className="px-4 pb-2 text-xs text-muted">
         Services matched by no group still appear, grouped by their namespace at
         the default tier — so nothing disappears while you organize.
       </p>
       {groups.length === 0 && !adding ? (
-        <p className="px-4 pb-4 text-sm text-base-content/55" data-testid="service-groups-empty">
+        <p className="px-4 pb-4 text-sm text-muted" data-testid="service-groups-empty">
           No groups yet. Add one to say which services matter — a group is a
           name, a criticality tier, and the namespaces or services it covers.
         </p>
@@ -109,7 +109,7 @@ export function ServiceGroupsPanel() {
                   </span>
                 )}
               </div>
-              <span className="truncate text-xs text-base-content/55">
+              <span className="truncate text-xs text-muted">
                 {describeSelector(g.namespaces, g.services)}
               </span>
               {!g.editable && (

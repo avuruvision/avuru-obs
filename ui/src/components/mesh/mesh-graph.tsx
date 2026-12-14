@@ -100,9 +100,9 @@ export function MeshGraph({
       {legend.length > 0 && (
         <div
           data-testid="mesh-graph-legend"
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral px-4 py-2 text-xs text-base-content/55"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral px-4 py-2 text-xs text-muted"
         >
-          <span className="text-base-content/45">shape:</span>
+          <span className="text-muted">shape:</span>
           {legend.map((r) => (
             <span key={r}>
               {roleShapeWord(r)} = {roleLabel(r)}

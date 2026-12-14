@@ -12,7 +12,7 @@ export function HistoryTimeline({ history }: { history: AlertHistoryEntry[] }) {
         <CardTitle>Recent activity</CardTitle>
       </CardHeader>
       {history.length === 0 ? (
-        <p className="px-4 pb-4 text-sm text-base-content/55">No alerts yet.</p>
+        <p className="px-4 pb-4 text-sm text-muted">No alerts yet.</p>
       ) : (
         <ul className="divide-y divide-neutral">
           {history.map((h, i) => (
@@ -28,7 +28,7 @@ export function HistoryTimeline({ history }: { history: AlertHistoryEntry[] }) {
                 {h.kind}
               </span>
               <span className="truncate font-mono">{h.target}</span>
-              <span className="ml-auto shrink-0 text-xs text-base-content/45">{formatAgo(h.firedAt)}</span>
+              <span className="ml-auto shrink-0 text-xs text-muted">{formatAgo(h.firedAt)}</span>
             </li>
           ))}
         </ul>

@@ -37,7 +37,7 @@ export function MemberDetail({
         <div className="flex min-w-0 items-center gap-2">
           <span className={cn("h-2.5 w-2.5 rounded-full", statusDotClass(member.effectiveStatus))} aria-hidden />
           <span className="truncate font-mono text-sm font-semibold">{member.service}</span>
-          {member.tier && <span className="rounded bg-base-300 px-1 text-[10px] text-base-content/60">{member.tier}</span>}
+          {member.tier && <span className="rounded bg-base-300 px-1 text-[10px] text-muted">{member.tier}</span>}
         </div>
         <button type="button" onClick={onClose} className="text-muted hover:text-base-content" aria-label="Close">
           <X className="h-4 w-4" />
@@ -49,26 +49,26 @@ export function MemberDetail({
         <Badge tone={statusTone(member.baseStatus)}>{statusLabel(member.baseStatus)}</Badge>
         {propagated && (
           <>
-            <span className="text-base-content/40">→</span>
+            <span className="text-muted">→</span>
             <span className="text-muted">Effective</span>
             <Badge tone={statusTone(member.effectiveStatus)}>{statusLabel(member.effectiveStatus)}</Badge>
           </>
         )}
       </div>
 
-      <p className="text-sm text-base-content/70">{member.reason}</p>
+      <p className="text-sm text-muted">{member.reason}</p>
 
       <dl className="grid grid-cols-3 gap-2 rounded-lg bg-base-100 p-2 text-center text-xs">
         <div>
-          <dt className="text-base-content/45">Rate</dt>
+          <dt className="text-muted">Rate</dt>
           <dd className="tabular-nums">{member.ratePerSec.toFixed(1)}/s</dd>
         </div>
         <div>
-          <dt className="text-base-content/45">Errors</dt>
+          <dt className="text-muted">Errors</dt>
           <dd className="tabular-nums">{(member.errorRate * 100).toFixed(1)}%</dd>
         </div>
         <div>
-          <dt className="text-base-content/45">p95</dt>
+          <dt className="text-muted">p95</dt>
           <dd className="tabular-nums">{member.p95Ms.toFixed(0)}ms</dd>
         </div>
       </dl>
@@ -85,7 +85,7 @@ export function MemberDetail({
               >
                 <span className={cn("h-2 w-2 rounded-full", statusDotClass(d.status))} aria-hidden />
                 <span className="font-mono">{d.service}</span>
-                {d.tier && <span className="text-[10px] text-base-content/45">{d.tier}</span>}
+                {d.tier && <span className="text-[10px] text-muted">{d.tier}</span>}
               </span>
             ))}
           </div>

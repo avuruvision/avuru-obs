@@ -194,7 +194,7 @@ export function TraceDetailPanel({
                     "px-2 py-1 text-xs font-medium transition-colors",
                     v.value === view
                       ? "bg-primary text-primary-content"
-                      : "text-base-content/60 hover:bg-base-300 hover:text-base-content",
+                      : "text-muted hover:bg-base-300 hover:text-base-content",
                   )}
                 >
                   {v.label}

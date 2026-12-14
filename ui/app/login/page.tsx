@@ -130,14 +130,14 @@ export default function LoginPage() {
             <div className="flex flex-col gap-4">
               <div>
                 <h1 className="text-base font-semibold">Sign in</h1>
-                <p className="mt-1 text-xs text-base-content/60">
+                <p className="mt-1 text-xs text-muted">
                   Sign in to reach your observability workspace.
                 </p>
               </div>
 
               {showLocal && (
                 <form onSubmit={submit} className="flex flex-col gap-4">
-                  <label className="flex flex-col gap-1 text-xs text-base-content/60">
+                  <label className="flex flex-col gap-1 text-xs text-muted">
                     Email or username
                     <input
                       className={inputClass}
@@ -149,7 +149,7 @@ export default function LoginPage() {
                       required
                     />
                   </label>
-                  <label className="flex flex-col gap-1 text-xs text-base-content/60">
+                  <label className="flex flex-col gap-1 text-xs text-muted">
                     Password
                     <input
                       className={inputClass}
@@ -218,7 +218,7 @@ export default function LoginPage() {
               )}
 
               {!showLocal && !showOIDC && !config?.demoEnabled && (
-                <p className="text-sm text-base-content/60">
+                <p className="text-sm text-muted">
                   No sign-in method is configured for this workspace.
                 </p>
               )}

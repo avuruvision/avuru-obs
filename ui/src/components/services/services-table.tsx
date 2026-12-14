@@ -50,7 +50,7 @@ export function ServicesTable({ services }: { services: ServiceStats[] }) {
                 {s.errorRate > 0 ? (
                   <Badge tone="error">{formatPercent(s.errorRate)}</Badge>
                 ) : (
-                  <span className="text-base-content/40">—</span>
+                  <span className="text-muted">—</span>
                 )}
               </td>
               <td className="text-right font-mono text-xs">{formatMs(s.p50Ms)}</td>

@@ -16,7 +16,7 @@ export function GroupChecks({ checks }: { checks: HealthCheckState[] }) {
       data-testid="group-checks"
       className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-neutral/60 pt-2 text-xs"
     >
-      <span className="text-base-content/45">checks:</span>
+      <span className="text-muted">checks:</span>
       {checks.map((c) => (
         <CheckPill key={c.id} check={c} />
       ))}
@@ -34,7 +34,7 @@ function CheckPill({ check }: { check: HealthCheckState }) {
       <Icon className="h-3 w-3" aria-hidden />
       <span>{check.id}</span>
       {check.latencyMs !== undefined && check.ok && (
-        <span className="tabular-nums text-base-content/45">{formatMs(check.latencyMs)}</span>
+        <span className="tabular-nums text-muted">{formatMs(check.latencyMs)}</span>
       )}
     </span>
   );

@@ -32,13 +32,13 @@ export function DependencyTable({
     <Card className="min-w-0 flex-1">
       <CardHeader>
         <CardTitle className="flex items-center gap-1.5">
-          <Icon className="h-3.5 w-3.5 text-base-content/40" aria-hidden />
+          <Icon className="h-3.5 w-3.5 text-muted" aria-hidden />
           {title}
         </CardTitle>
         <span className="text-xs text-muted">{edges.length}</span>
       </CardHeader>
       {edges.length === 0 ? (
-        <p className="px-4 pb-4 text-xs text-base-content/45">{emptyHint}</p>
+        <p className="px-4 pb-4 text-xs text-muted">{emptyHint}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
@@ -81,13 +81,13 @@ export function DependencyTable({
                       {e.errorCount > 0 ? (
                         <span className="text-error">{formatPercent(e.errorRate)}</span>
                       ) : (
-                        <span className="text-base-content/30">—</span>
+                        <span className="text-muted">—</span>
                       )}
                     </td>
                     <td
                       className={cn(
                         "px-4 py-1.5 text-right font-mono",
-                        e.p95Ms === undefined && "text-base-content/30",
+                        e.p95Ms === undefined && "text-muted",
                       )}
                     >
                       {/* Absent means "not measured" — a flow-derived edge has

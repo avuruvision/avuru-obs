@@ -85,7 +85,7 @@ export function Waterfall({
       {/* Time axis over the bar column. */}
       <div className={cn("grid items-end gap-2 border-b border-neutral/50 pb-1 pr-2", GRID_COLS)}>
         <span />
-        <span className="relative h-3 font-mono text-[10px] leading-3 text-base-content/45">
+        <span className="relative h-3 font-mono text-[10px] leading-3 text-muted">
           {TICKS.map((f) => (
             <span key={f} className="absolute" style={{ left: `${f * 100}%` }}>
               {f === 0 ? "0" : formatMs(total * f)}
@@ -167,7 +167,7 @@ export function Waterfall({
               />
               {KindIcon && (
                 <span className="shrink-0" title={span.kind}>
-                  <KindIcon className="h-3 w-3 text-base-content/40" />
+                  <KindIcon className="h-3 w-3 text-muted" />
                 </span>
               )}
               <span className="shrink-0" title={component.name}>
@@ -179,9 +179,9 @@ export function Waterfall({
                 aria-hidden
               />
               <span className="truncate font-medium">{span.service}</span>
-              <span className="truncate font-mono text-base-content/55">{span.operation}</span>
+              <span className="truncate font-mono text-muted">{span.operation}</span>
               {peer && (
-                <span className="truncate text-[10px] text-base-content/40">→ {peer}</span>
+                <span className="truncate text-[10px] text-muted">→ {peer}</span>
               )}
               {isCollapsed && descendantCount > 0 && (
                 <span className="shrink-0 rounded bg-base-300 px-1 text-[10px] text-muted">
@@ -202,7 +202,7 @@ export function Waterfall({
             <span
               className={cn(
                 "text-right font-mono text-xs tabular-nums",
-                isError ? "font-semibold text-error" : "text-base-content/70",
+                isError ? "font-semibold text-error" : "text-muted",
               )}
             >
               {formatMs(span.durationMs)}

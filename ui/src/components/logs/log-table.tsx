@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Download } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { CopyButton } from "@/components/ui/copy-button";
 import { CenteredSpinner, Spinner } from "@/components/ui/spinner";
 import { SeverityBadge } from "./severity-badge";
@@ -116,7 +117,7 @@ export function LogTable({
   if (isLoading) return <CenteredSpinner />;
   if (!logs.length) {
     return (
-      <Card className="p-8 text-center text-sm text-base-content/60">
+      <Card className="p-8 text-center text-sm text-muted">
         No logs match these filters in this window. Container stdout/stderr and
         OTLP logs appear here, correlated to traces by{" "}
         <code className="rounded bg-base-300 px-1">trace_id</code>.
@@ -130,27 +131,23 @@ export function LogTable({
         <CopyButton
           value={text}
           label={picked.size ? `Copy ${picked.size} selected` : `Copy ${logs.length} lines`}
-          className="text-base-content/60"
+          className="text-muted"
         />
-        <button
-          type="button"
-          onClick={() => downloadLog(text, downloadName)}
-          className="inline-flex shrink-0 items-center gap-1 text-muted hover:text-base-content"
-        >
+        <Button variant="ghost" size="sm" onClick={() => downloadLog(text, downloadName)}>
           <Download className="h-3.5 w-3.5" aria-hidden />
-          <span className="text-xs">Download .log</span>
-        </button>
+          Download .log
+        </Button>
         {picked.size > 0 && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setPicked(new Set());
               setAnchor(null);
             }}
-            className="text-xs text-muted hover:text-base-content"
           >
             Clear selection
-          </button>
+          </Button>
         )}
       </div>
 
@@ -184,13 +181,11 @@ export function LogTable({
                   className="group border-b border-neutral/40 align-top transition-colors last:border-0 hover:bg-base-300/50"
                 >
                   <td>
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={picked.has(key)}
                       aria-label={`Select log line ${i + 1}`}
                       onClick={(e) => click(key, i, e.shiftKey)}
                       onChange={() => {}}
-                      className="accent-primary"
                     />
                   </td>
                   <td className="whitespace-nowrap font-mono text-xs" title={utcTooltip(l.timestamp)}>
@@ -229,7 +224,7 @@ export function LogTable({
                         {l.traceId.slice(0, 8)}
                       </Link>
                     ) : (
-                      <span className="text-base-content/30">—</span>
+                      <span className="text-muted">—</span>
                     )}
                   </td>
                 </tr>
@@ -249,7 +244,7 @@ export function LogTable({
         <button
           type="button"
           onClick={backToTop}
-          className="absolute bottom-3 right-4 inline-flex items-center gap-1 rounded-full border border-neutral bg-base-100 px-3 py-1 text-xs text-base-content/75 shadow hover:text-base-content"
+          className="absolute bottom-3 right-4 inline-flex items-center gap-1 rounded-full border border-neutral bg-base-100 px-3 py-1 text-xs max-lg:min-h-11 text-base-content/75 shadow hover:text-base-content"
         >
           <ArrowUp className="h-3 w-3" aria-hidden /> Back to top
         </button>

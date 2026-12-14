@@ -79,7 +79,7 @@ export function MapToolbar({
 
       {healthEnabled && (
         <>
-          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70">
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
             <input
               type="checkbox"
               checked={Boolean(filters.problemsOnly)}
@@ -105,7 +105,7 @@ export function MapToolbar({
       )}
 
       {canCarbon && (
-        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70">
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
           <input
             type="checkbox"
             checked={carbon}
@@ -116,7 +116,7 @@ export function MapToolbar({
         </label>
       )}
 
-      <label className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70">
+      <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
         <input
           type="checkbox"
           checked={includeAux}
@@ -128,7 +128,7 @@ export function MapToolbar({
 
       {hasVirtual && (
         <label
-          className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70"
+          className="flex cursor-pointer items-center gap-1.5 text-xs text-muted"
           title="Databases, caches and message brokers send no telemetry of their own. They are derived from the exit spans of the services calling them, so everything shown about them is measured at the caller."
         >
           <input
@@ -143,7 +143,7 @@ export function MapToolbar({
 
       {hasInfra && (
         <label
-          className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70"
+          className="flex cursor-pointer items-center gap-1.5 text-xs text-muted"
           title="Mesh sidecars, waypoint proxies and ingress gateways carry other services' traffic. Their edges are hops between two services, not a dependency between them."
         >
           <input
@@ -157,7 +157,7 @@ export function MapToolbar({
       )}
 
       <label
-        className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70"
+        className="flex cursor-pointer items-center gap-1.5 text-xs text-muted"
         title="Label every edge with its volume — requests per minute, or bytes for a connection with no traced calls behind it."
       >
         <input
@@ -169,7 +169,7 @@ export function MapToolbar({
         Edge volume
       </label>
 
-      <label className="flex items-center gap-1.5 text-xs text-base-content/70">
+      <label className="flex items-center gap-1.5 text-xs text-muted">
         Group by
         <select
           aria-label="Group nodes by"

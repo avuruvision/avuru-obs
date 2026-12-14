@@ -97,7 +97,7 @@ export function MultiCombobox({
             else commitCustom();
           }
         }}
-        className="h-9 w-full rounded-lg border border-neutral bg-base-200 px-3 text-sm outline-none placeholder:text-base-content/40 focus:border-primary"
+        className="h-9 w-full max-lg:h-11 rounded-lg border border-neutral bg-base-200 px-3 text-sm outline-none placeholder:text-base-content/40 focus:border-primary"
       />
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-1.5" aria-label="Selected log services">
@@ -107,7 +107,12 @@ export function MultiCombobox({
               <span key={value} className="inline-flex items-center gap-1 rounded-md bg-primary/15 px-2 py-1 text-xs text-primary">
                 <span>{option.label}</span>
                 {option.description && <span className="text-muted">{option.description}</span>}
-                <button type="button" aria-label={`Remove ${option.label}`} onClick={() => toggle(value)}>
+                <button
+                  type="button"
+                  aria-label={`Remove ${option.label}`}
+                  onClick={() => toggle(value)}
+                  className="relative inline-flex items-center justify-center rounded max-lg:size-6 max-lg:before:absolute max-lg:before:-inset-2.5"
+                >
                   <X className="h-3 w-3" aria-hidden />
                 </button>
               </span>

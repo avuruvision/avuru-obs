@@ -16,7 +16,7 @@ export function FiringList({ firing }: { firing: FiringAlert[] }) {
         </Badge>
       </CardHeader>
       {firing.length === 0 ? (
-        <p className="px-4 pb-4 text-sm text-base-content/55">
+        <p className="px-4 pb-4 text-sm text-muted">
           Nothing is firing right now.
         </p>
       ) : (

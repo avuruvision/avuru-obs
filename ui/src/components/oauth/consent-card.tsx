@@ -61,7 +61,7 @@ export function ConsentCard() {
       <div className="mx-auto mt-16 max-w-lg px-4">
         <Card className="flex flex-col gap-2 p-6">
           <h1 className="text-sm font-semibold text-error">This request cannot be shown</h1>
-          <p className="text-xs text-base-content/60">{error}</p>
+          <p className="text-xs text-muted">{error}</p>
         </Card>
       </div>
     );
@@ -76,7 +76,7 @@ export function ConsentCard() {
             Give <span data-testid="consent-client">{view.clientName}</span> access?
           </h1>
           {/* Never presented as verified: see the component comment. */}
-          <p className="flex items-start gap-1.5 text-xs text-base-content/55">
+          <p className="flex items-start gap-1.5 text-xs text-muted">
             <ShieldQuestion className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
             <span data-testid="consent-unverified">
               This name was supplied by the application and has not been verified. It will
@@ -87,7 +87,7 @@ export function ConsentCard() {
 
         <div className="flex flex-col gap-1 rounded-lg border border-neutral p-3">
           <p className="text-xs font-medium">It will be able to read, as you:</p>
-          <p className="text-xs text-base-content/70">
+          <p className="text-xs text-muted">
             Traces, log bodies, error issues and service health in the project you choose —
             the same data you can see in the app, and nothing more.
           </p>
@@ -101,12 +101,12 @@ export function ConsentCard() {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
           <div className="flex flex-col gap-1 text-xs">
             <p className="font-medium">This sends data out of this installation.</p>
-            <p className="text-base-content/70">
+            <p className="text-muted">
               Approving lets this application pull traces and{" "}
               <strong>log bodies</strong> out of your cluster and into whichever model
               provider is behind it. Log bodies are where user data lives.
             </p>
-            <p className="text-base-content/70">
+            <p className="text-muted">
               Every request it makes is recorded with your name, the tool and its
               arguments — never the data returned.
             </p>

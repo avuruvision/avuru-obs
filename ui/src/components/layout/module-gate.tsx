@@ -59,7 +59,7 @@ export function ModuleGate({
     <div className="flex flex-1 items-center justify-center p-8">
       <div className="max-w-md text-center">
         <PowerOff
-          className="mx-auto mb-4 h-10 w-10 text-base-content/25"
+          className="mx-auto mb-4 h-10 w-10 text-muted"
           aria-hidden
         />
         <h2 className="mb-2 text-lg font-semibold">

@@ -20,9 +20,9 @@ export function Figure({
   const color = tone === "warning" ? "text-warning" : tone === "error" ? "text-error" : "";
   return (
     <div title={hint}>
-      <dt className="text-xs text-base-content/55">{label}</dt>
+      <dt className="text-xs text-muted">{label}</dt>
       <dd className={`mt-0.5 text-lg tabular-nums ${color}`}>{value}</dd>
-      {note && <dd className={`text-xs ${color || "text-base-content/55"}`}>{note}</dd>}
+      {note && <dd className={`text-xs ${color || "text-muted"}`}>{note}</dd>}
     </div>
   );
 }

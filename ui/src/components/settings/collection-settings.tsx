@@ -58,7 +58,7 @@ export function CollectionSettings() {
           )}
         </CardHeader>
         {!infraMetrics ? (
-          <p className="border-t border-neutral p-4 text-sm text-base-content/60">
+          <p className="border-t border-neutral p-4 text-sm text-muted">
             The sensor inventory reads telemetry freshness from the
             infrastructure metrics module, which this install doesn’t run.
             Enable it with{" "}
@@ -110,7 +110,7 @@ export function CollectionSettings() {
               : "applied via Helm — enable runtime switches with collection.runtimeControl.enabled=true"}
           </span>
         </CardHeader>
-        <div className="flex flex-col gap-2 border-t border-neutral p-4 text-xs text-base-content/70">
+        <div className="flex flex-col gap-2 border-t border-neutral p-4 text-xs text-muted">
           {!writable && (
             <>
               <p>
@@ -134,7 +134,7 @@ export function CollectionSettings() {
             <span className="font-semibold">Per node (instant, no upgrade):</span>{" "}
             <code className="font-mono">kubectl label node &lt;n&gt; avuru.obs/collect=false</code>
           </p>
-          <p className="text-base-content/45">
+          <p className="text-muted">
             Full matrix and examples: deploy/helm/README.md · probe issues:
             docs/runbooks/app-probe-failures.md
           </p>

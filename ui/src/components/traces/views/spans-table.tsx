@@ -94,7 +94,7 @@ export function SpansTable({
   return (
     <table className="table-dense w-full text-sm">
       <thead>
-        <tr className="border-b border-neutral text-left text-base-content/60">
+        <tr className="border-b border-neutral text-left text-muted">
           {th("service", "Service")}
           {th("operation", "Operation")}
           <th>Kind</th>
@@ -134,10 +134,10 @@ export function SpansTable({
               <td className="max-w-72 truncate font-mono text-xs">
                 {span.operation}
                 {peer && (
-                  <span className="ml-1.5 text-[10px] text-base-content/40">→ {peer}</span>
+                  <span className="ml-1.5 text-[10px] text-muted">→ {peer}</span>
                 )}
               </td>
-              <td className="text-xs text-base-content/60">
+              <td className="text-xs text-muted">
                 {KindIcon ? (
                   <span className="inline-flex" title={span.kind}>
                     <KindIcon className="h-3.5 w-3.5" />
@@ -147,12 +147,12 @@ export function SpansTable({
                 )}
               </td>
               <td>
-                <span className="flex items-center gap-1 text-xs text-base-content/70">
+                <span className="flex items-center gap-1 text-xs text-muted">
                   <component.Icon className="h-3 w-3 shrink-0 text-muted" />
                   {component.name}
                 </span>
               </td>
-              <td className="text-right font-mono text-xs text-base-content/60">
+              <td className="text-right font-mono text-xs text-muted">
                 {formatMs(startOffsetMs)}
               </td>
               <td
@@ -163,7 +163,7 @@ export function SpansTable({
               >
                 {formatMs(span.durationMs)}
               </td>
-              <td className="text-right font-mono text-xs text-base-content/60">
+              <td className="text-right font-mono text-xs text-muted">
                 {formatMs(selfMs)}
               </td>
               <td>

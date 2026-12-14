@@ -48,5 +48,5 @@ function NodeQuality({ node }: { node: GreenNodeEnergy }) {
   if (node.quality === "measured" || node.quality === "absent") {
     return <span className="text-xs text-muted">{node.quality}</span>;
   }
-  return <span className="text-xs text-base-content/35">—</span>;
+  return <span className="text-xs text-muted">—</span>;
 }

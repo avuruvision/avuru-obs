@@ -177,7 +177,7 @@ export function TraceFilterPanel({
               onKeyDown={apply("minMs")}
               className={INPUT}
             />
-            <span className="text-base-content/40">–</span>
+            <span className="text-muted">–</span>
             <input
               key={`max-${filters.maxDurationMs ?? ""}`}
               type="number"
@@ -212,7 +212,7 @@ export function TraceFilterPanel({
       />
 
       <div className="mt-3 flex items-center justify-between border-t border-neutral/50 pt-3">
-        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/70">
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
           <input
             type="checkbox"
             checked={Boolean(filters.includeAux)}

@@ -118,7 +118,7 @@ function ObjectTable({
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
         <table data-testid="mesh-config" className="table-dense w-full text-sm">
-          <thead className="text-xs text-base-content/55">
+          <thead className="text-xs text-muted">
             <tr className="border-b border-neutral text-left">
               <SortableTh col={KIND} sort={sort} />
               <SortableTh col={NAMESPACE} sort={sort} />
@@ -136,7 +136,7 @@ function ObjectTable({
                 <td>
                   <Badge>{o.kind}</Badge>
                 </td>
-                <td className="text-base-content/70">{o.namespace || "—"}</td>
+                <td className="text-muted">{o.namespace || "—"}</td>
                 <td className="font-medium">
                   <button type="button" className="text-left hover:text-primary hover:underline">
                     {o.name}
@@ -144,7 +144,7 @@ function ObjectTable({
                 </td>
                 <td className="text-right tabular-nums">
                   {o.issues === 0 ? (
-                    <span className="text-base-content/40">—</span>
+                    <span className="text-muted">—</span>
                   ) : (
                     <span className={worstSeverity(o.findings) === "error" ? "text-error" : "text-warning"}>
                       {o.issues}
@@ -188,7 +188,7 @@ function ObjectDetail({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-base-content"
+          className="inline-flex items-center gap-1 text-xs text-muted hover:text-base-content"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
           All configuration
@@ -196,7 +196,7 @@ function ObjectDetail({
         <Badge>{object.kind}</Badge>
         <h1 className="font-mono text-lg">{object.name}</h1>
         {object.namespace && (
-          <span className="text-xs text-base-content/60">{object.namespace}</span>
+          <span className="text-xs text-muted">{object.namespace}</span>
         )}
       </div>
 
@@ -207,13 +207,13 @@ function ObjectDetail({
           ))}
         </div>
       ) : (
-        <p className="text-xs text-base-content/55">
+        <p className="text-xs text-muted">
           Nothing this product checks for is wrong with this object.
         </p>
       )}
 
       <Card className="overflow-hidden p-0">
-        <div className="border-b border-neutral px-4 py-2 text-xs text-base-content/55">
+        <div className="border-b border-neutral px-4 py-2 text-xs text-muted">
           spec
         </div>
         <pre className="overflow-x-auto p-4 text-xs leading-relaxed">
@@ -241,9 +241,9 @@ export function FindingCard({ finding }: { finding: MeshFinding }) {
           <p className="text-sm">{finding.message}</p>
           {/* The fix, not just the fault. */}
           {finding.hint && (
-            <p className="mt-1 text-xs text-base-content/60">{finding.hint}</p>
+            <p className="mt-1 text-xs text-muted">{finding.hint}</p>
           )}
-          <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-base-content/35">
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted">
             {finding.code}
           </p>
         </div>

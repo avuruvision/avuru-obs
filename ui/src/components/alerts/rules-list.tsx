@@ -17,10 +17,10 @@ export function RulesList({ rules }: { rules: AlertRule[] }) {
     <Card className="overflow-hidden">
       <CardHeader>
         <CardTitle>Configured rules</CardTitle>
-        <span className="text-xs text-base-content/45">edited in config</span>
+        <span className="text-xs text-muted">edited in config</span>
       </CardHeader>
       {rules.length === 0 ? (
-        <p className="px-4 pb-4 text-sm text-base-content/55">No rules configured.</p>
+        <p className="px-4 pb-4 text-sm text-muted">No rules configured.</p>
       ) : (
         <ul className="divide-y divide-neutral">
           {rules.map((r) => (
@@ -31,7 +31,7 @@ export function RulesList({ rules }: { rules: AlertRule[] }) {
                 {r.forSec > 0 && <span className="text-xs text-muted">for {r.forSec}s</span>}
                 <span className="ml-auto text-xs text-muted">→ {r.channel}</span>
               </div>
-              <span className="text-xs text-base-content/55">{targets(r)}</span>
+              <span className="text-xs text-muted">{targets(r)}</span>
             </li>
           ))}
         </ul>
