@@ -6,7 +6,7 @@ require (
 	github.com/golang/snappy v1.0.0
 	github.com/jaegertracing/jaeger-idl v0.14.0
 	github.com/prometheus/prometheus v0.316.0
-	google.golang.org/grpc v1.84.0
+	google.golang.org/grpc v1.85.1
 )
 
 require (
