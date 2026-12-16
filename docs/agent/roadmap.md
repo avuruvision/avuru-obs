@@ -448,12 +448,13 @@ toward the 2027-01-19 launch are in
 | CLI release binaries are signed like the images | shipped |
 
 The release also carries what else was on trunk: an absolute time range on
-every screen, log panels that fold, widen and follow, the collectors moved to
-the OpenTelemetry Collector 0.166.0 line for a security fix, and the first two
-parts of an optional AI gateway (deployment and collection, registration and
-governance). The gateway is off by default; its usage view and its
-documentation are not in this release. The [changelog](CHANGELOG.md) has the
-detail.
+every screen, log panels that fold, widen and follow, secondary text with
+enough contrast and controls at least 44 px high below the `lg` breakpoint,
+the collectors moved to the OpenTelemetry Collector 0.166.0 line for a
+security fix, and the first two parts of an optional AI gateway (deployment
+and collection, registration and governance). The gateway is off by default;
+its usage view and its documentation are not in this release. The
+[changelog](CHANGELOG.md) has the detail.
 
 Tracked in the same plan and not tied to this release: the public demo and its
 tour, the quickstart tested on k3s and arm64, footprint numbers measured on a
