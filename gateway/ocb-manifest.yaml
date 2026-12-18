@@ -98,12 +98,18 @@ replaces:
   - github.com/avuru/avuru-obs/gateway/avuruingestauth => ../avuruingestauth
   - github.com/avuru/avuru-obs/gateway/tenantfromauth => ../tenantfromauth
   - github.com/avuru/avuru-obs/gateway/aiattribution => ../aiattribution
-  # No dependency floors at the 0.166.0 line. It resolves on its own
-  # google.golang.org/grpc v1.85.0, golang.org/x/crypto v0.59.0, x/net v0.63.0,
-  # x/text v0.44.0, github.com/apache/thrift v0.25.0, and configgrpc /
-  # confighttp v1.72.0 — the fix for GHSA-vf52-ppm4-c35w (HIGH, pre-auth memory
-  # exhaustion through the zstd decoder of the OTLP gRPC and HTTP receivers),
-  # which no floor could have closed: it is the receivers' own code. The pins
-  # the 0.154.0 line needed (grpc, x/text, x/crypto, thrift) would now be
-  # DOWNGRADES, so they are gone. When an advisory overtakes this line, its
-  # floor goes back here with the advisory id and the date.
+  # The 0.166.0 line resolves on its own google.golang.org/grpc v1.85.0,
+  # golang.org/x/crypto v0.59.0, x/net v0.63.0, x/text v0.44.0,
+  # github.com/apache/thrift v0.25.0, and configgrpc / confighttp v1.72.0 — the
+  # fix for GHSA-vf52-ppm4-c35w (HIGH, pre-auth memory exhaustion through the
+  # zstd decoder of the OTLP gRPC and HTTP receivers), which no floor could have
+  # closed: it is the receivers' own code. The pins the 0.154.0 line needed
+  # (grpc, x/text, x/crypto, thrift) would now be DOWNGRADES, so they are gone.
+  #
+  # Security floor: CVE-2026-97044 (GO-2026-7051) and CVE-2026-97047
+  # (GO-2026-7052), both HIGH in golang.org/x/net, published 2026-12-11 and
+  # caught by the image scan on 2026-12-16. They land on the v0.63.0 this line
+  # resolves; the fix is v0.64.0. Drop this on the first collector bump that
+  # carries v0.64.0+ on its own. sensor/agent/ocb-manifest.yaml carries the
+  # same floor.
+  - golang.org/x/net => golang.org/x/net v0.64.0
