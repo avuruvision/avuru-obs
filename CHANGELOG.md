@@ -133,10 +133,19 @@ When a release is cut, that block is renamed to the version with its date.
   (`configgrpc` / `confighttp` v1.71.0), so no dependency pin could close it;
   the gateway and the node agent both move to the OpenTelemetry Collector
   0.166.0 line. That line also brings gRPC, `x/crypto`, `x/net`, `x/text` and
-  Thrift above every advisory the previous pins answered, so neither build
-  needs a dependency floor any more. The ClickHouse write contract is unchanged:
-  the exporter's insert statements are identical between the two lines, and no
+  Thrift above every advisory the previous pins answered, so the floors those
+  pins set are gone. The ClickHouse write contract is unchanged: the
+  exporter's insert statements are identical between the two lines, and no
   migration runs.
+
+- **The gateway and the node agent link `golang.org/x/net` v0.64.0.** Two HIGH
+  advisories published on 2026-12-11 affect the v0.63.0 that the collector
+  0.166.0 line resolves: CVE-2026-97044 (converting a Unicode hostname to ASCII
+  set no limit on its size) and CVE-2026-97047 (a backend that returns a very
+  large number of trailers). Both collector builds now pin v0.64.0, which fixes
+  them, so their images scan clean again. The floor goes away with the first
+  collector line that carries v0.64.0 on its own.
+
 - **The hub image clears two HIGH findings.** `go-jose` moves to v4.1.6
   (CVE-2026-116587, a denial of service) and `x/net` to
   v0.63.0 (CVE-2026-78661).
