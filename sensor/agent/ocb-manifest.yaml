@@ -9,8 +9,9 @@
 #
 # At 0.166.0 the line resolves every floor this file used to pin (x/crypto
 # v0.59.0, x/mod v0.43.0, grpc v1.85.0) and the configgrpc/confighttp fix for
-# GHSA-vf52-ppm4-c35w, so there is no `replaces` block. The distro stays
-# first-party so the next floor can be pinned the day an advisory lands.
+# GHSA-vf52-ppm4-c35w. The distro stays first-party so the next floor can be
+# pinned the day an advisory lands, which is what the `replaces` block at the
+# end of this file does for golang.org/x/net since 2026-12-16.
 #
 # The agent may track a different line from the gateway: its only exporter is
 # otlphttp to the gateway, so it touches no ClickHouse DDL and moving it
@@ -62,3 +63,11 @@ extensions:
   # Elects the one node that runs k8s_cluster.
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/k8sleaderelector v0.166.0
 
+replaces:
+  # Security floor: CVE-2026-97044 (GO-2026-7051) and CVE-2026-97047
+  # (GO-2026-7052), both HIGH in golang.org/x/net, published 2026-12-11 and
+  # caught by the image scan on 2026-12-16. They land on the v0.63.0 the 0.166.0
+  # line resolves; the fix is v0.64.0. Drop this on the first collector bump
+  # that carries v0.64.0+ on its own. gateway/ocb-manifest.yaml carries the
+  # same floor.
+  - golang.org/x/net => golang.org/x/net v0.64.0
