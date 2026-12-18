@@ -148,7 +148,8 @@ When a release is cut, that block is renamed to the version with its date.
 
 - **The hub image clears two HIGH findings.** `go-jose` moves to v4.1.6
   (CVE-2026-116587, a denial of service) and `x/net` to
-  v0.63.0 (CVE-2026-78661).
+  v0.63.0 (CVE-2026-78661). The hub has since moved to `x/net` v0.64.0, so
+  the two advisories above do not reach it either.
 - **The collector builds use Go 1.27**, the toolchain the hub already used.
   The Go 1.25 builder they ran on carried four standard-library advisories
   (`crypto/x509`, `crypto/tls`, `net/http`).
