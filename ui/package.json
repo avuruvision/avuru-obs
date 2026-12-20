@@ -20,7 +20,7 @@
     "cytoscape": "^3.35.1",
     "cytoscape-fcose": "^2.2.0",
     "daisyui": "^5.8.3",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.94.0",
     "next": "^16",
     "next-themes": "^0.4.6",
     "react": "^19",
